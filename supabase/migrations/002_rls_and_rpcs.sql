@@ -502,8 +502,8 @@ CREATE POLICY audit_logs_select_admin ON public.audit_logs
 CREATE OR REPLACE FUNCTION public.create_house_with_admin(
   p_name TEXT,
   p_address TEXT DEFAULT NULL,
-  p_currency_code TEXT DEFAULT 'MYR',
-  p_currency_symbol TEXT DEFAULT 'RM',
+  p_currency_code TEXT DEFAULT 'BDT',
+  p_currency_symbol TEXT DEFAULT '৳',
   p_shared_expense_policy TEXT DEFAULT 'equal_active'
 )
 RETURNS public.houses
@@ -540,8 +540,8 @@ BEGIN
   ) VALUES (
     trim(p_name),
     NULLIF(trim(COALESCE(p_address, '')), ''),
-    COALESCE(NULLIF(trim(p_currency_code), ''), 'MYR'),
-    COALESCE(NULLIF(trim(p_currency_symbol), ''), 'RM'),
+    COALESCE(NULLIF(trim(p_currency_code), ''), 'BDT'),
+    COALESCE(NULLIF(trim(p_currency_symbol), ''), '৳'),
     COALESCE(NULLIF(trim(p_shared_expense_policy), ''), 'equal_active'),
     public.generate_invite_code(),
     v_uid

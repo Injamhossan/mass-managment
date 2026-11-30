@@ -156,8 +156,8 @@ BEGIN
       created_by
     ) VALUES (
       v_house_name,
-      'MYR',
-      'RM',
+      'BDT',
+      '৳',
       'equal_active',
       public.generate_invite_code(),
       v_user_id
@@ -192,6 +192,10 @@ BEGIN
     )
     ON CONFLICT (house_id, year, month) DO NOTHING;
   ELSE
+    UPDATE public.houses
+    SET currency_code = 'BDT', currency_symbol = '৳', updated_at = NOW()
+    WHERE id = v_house_id;
+
     UPDATE public.house_members
     SET role = 'admin', status = 'active', updated_at = NOW()
     WHERE house_id = v_house_id AND user_id = v_user_id;

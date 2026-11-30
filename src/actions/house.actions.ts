@@ -2,6 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import {
   getAuthHouseContext,
@@ -263,6 +264,10 @@ export async function selectActivePeriodCookieAction(
   const ctx = await getAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
 
+  if (!z.string().uuid().safeParse(periodId).success) {
+    return { success: false, error: 'Invalid monthly period ID' };
+  }
+
   const supabase = await createClient();
   const { data } = await supabase
     .from('monthly_periods')
@@ -278,7 +283,8 @@ export async function selectActivePeriodCookieAction(
   const cookieStore = await cookies();
   cookieStore.set(PERIOD_COOKIE_NAME, periodId, {
     path: '/',
-    httpOnly: false,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     maxAge: 60 * 60 * 24 * 90,
   });

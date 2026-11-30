@@ -8,12 +8,22 @@ import {
   FileSpreadsheet,
   FileText,
   Minus,
+  Receipt,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { PeriodFullDataset } from '@/lib/data/queries';
+import type { MemberAccountingRow } from '@/types/accounting.types';
 import type { AuthHouseContext } from '@/types/member.types';
-import { downloadMonthlyReportPdf } from '@/lib/exports/pdf';
-import { buildCsvString, downloadCsvFile } from '@/lib/exports/csv';
+import {
+  downloadMemberReceiptPdf,
+  downloadMonthlyReportPdf,
+} from '@/lib/exports/pdf';
+import {
+  buildCsvString,
+  buildMemberStatementCsv,
+  downloadCsvFile,
+  groupMemberDailyMeals,
+} from '@/lib/exports/csv';
 import { formatCurrency, formatMeals } from '@/lib/currency';
 import { formatDisplayDate } from '@/lib/date';
 import { PAYMENT_METHOD_LABELS } from '@/lib/utils';
@@ -93,6 +103,46 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
       e.purchased_by_member_id === selectedMemberAccounting?.memberId ||
       e.paid_by_member_id === selectedMemberAccounting?.memberId
   );
+  const personalDailyMeals = selectedMemberAccounting
+    ? groupMemberDailyMeals(meals, selectedMemberAccounting.memberId)
+    : [];
+  const houseSharedBills = expenses.filter(
+    (e) => e.status === 'approved' && !e.is_meal_related
+  );
+
+  const handleDownloadMemberPdf = (memberRow: MemberAccountingRow) => {
+    const memberProfile = dataset.members.find((m) => m.id === memberRow.memberId);
+    downloadMemberReceiptPdf({
+      house: ctx.house,
+      period,
+      accounting,
+      memberAccounting: memberRow,
+      memberProfile,
+      meals,
+      expenses,
+      collections,
+    });
+    toast.success(`Downloaded A-Z PDF receipt for ${memberRow.memberName}`);
+  };
+
+  const handleDownloadMemberCsv = (memberRow: MemberAccountingRow) => {
+    const memberProfile = dataset.members.find((m) => m.id === memberRow.memberId);
+    const csv = buildMemberStatementCsv({
+      house: ctx.house,
+      period,
+      accounting,
+      memberAccounting: memberRow,
+      memberProfile,
+      meals,
+      expenses,
+      collections,
+    });
+    const safeMember =
+      memberRow.memberName.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'member';
+    const safePeriod = period.label.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    downloadCsvFile(`messmate_az_${safeMember}_${safePeriod}.csv`, csv);
+    toast.success(`Downloaded A-Z CSV statement for ${memberRow.memberName}`);
+  };
 
   const slug = `${ctx.house.name}_${period.label}`
     .toLowerCase()
@@ -267,6 +317,7 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
                     <TableHead className="text-right">Personal Bazar</TableHead>
                     <TableHead className="text-right">Net Balance</TableHead>
                     <TableHead className="text-right">Status</TableHead>
+                    <TableHead className="text-right">Individual A-Z</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -305,6 +356,28 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
                       <TableCell className="text-right">
                         <SettlementBadge status={m.settlementStatus} />
                       </TableCell>
+                      <TableCell className="text-right">
+                        <div className="inline-flex items-center gap-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleDownloadMemberPdf(m)}
+                            title={`Download A-Z PDF receipt for ${m.memberName}`}
+                          >
+                            <Receipt className="h-3.5 w-3.5" />
+                            PDF
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleDownloadMemberCsv(m)}
+                            title={`Download A-Z CSV for ${m.memberName}`}
+                          >
+                            <FileSpreadsheet className="h-3.5 w-3.5" />
+                            CSV
+                          </Button>
+                        </div>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -318,27 +391,48 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
           <Card>
             <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <CardTitle>Individual Member Financial Statement</CardTitle>
+                <CardTitle>Individual Member A-Z Receipt & Statement</CardTitle>
                 <CardDescription>
-                  Inspect any member&apos;s complete monthly breakdown and transaction
-                  history
+                  Complete monthly breakdown (daily meals, shared bills, deposits,
+                  personal bazar & final balance) with 1-click PDF Receipt & CSV download
                 </CardDescription>
               </div>
-              <Select
-                value={selectedMemberAccounting?.memberId ?? ''}
-                onValueChange={setSelectedMemberId}
-              >
-                <SelectTrigger className="w-[220px]">
-                  <SelectValue placeholder="Choose member" />
-                </SelectTrigger>
-                <SelectContent>
-                  {accounting.members.map((m) => (
-                    <SelectItem key={m.memberId} value={m.memberId}>
-                      {m.memberName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  value={selectedMemberAccounting?.memberId ?? ''}
+                  onValueChange={setSelectedMemberId}
+                >
+                  <SelectTrigger className="w-[200px]">
+                    <SelectValue placeholder="Choose member" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {accounting.members.map((m) => (
+                      <SelectItem key={m.memberId} value={m.memberId}>
+                        {m.memberName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {selectedMemberAccounting && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleDownloadMemberCsv(selectedMemberAccounting)}
+                    >
+                      <FileSpreadsheet className="h-4 w-4" />
+                      Download A-Z CSV
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => handleDownloadMemberPdf(selectedMemberAccounting)}
+                    >
+                      <Receipt className="h-4 w-4" />
+                      Download Receipt (PDF)
+                    </Button>
+                  </>
+                )}
+              </div>
             </CardHeader>
             {selectedMemberAccounting && (
               <CardContent className="space-y-6">
@@ -498,6 +592,107 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
                                   </Badge>
                                 </TableCell>
                                 <TableCell className="text-right font-semibold tabular-nums">
+                                  {formatCurrency(e.amount, sym)}
+                                </TableCell>
+                              </TableRow>
+                            ))
+                          )}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Daily Meal Log & Shared Utility Bills (A-Z Preview) */}
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-semibold">
+                      Daily Meal Log ({personalDailyMeals.length} active days)
+                    </h4>
+                    <div className="rounded-xl border border-border overflow-hidden max-h-72 overflow-y-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Date</TableHead>
+                            <TableHead className="text-right">B</TableHead>
+                            <TableHead className="text-right">L</TableHead>
+                            <TableHead className="text-right">D</TableHead>
+                            <TableHead className="text-right">Total</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {personalDailyMeals.length === 0 ? (
+                            <TableRow>
+                              <TableCell
+                                colSpan={5}
+                                className="py-6 text-center text-xs text-muted-foreground"
+                              >
+                                No meals logged in {period.label}
+                              </TableCell>
+                            </TableRow>
+                          ) : (
+                            personalDailyMeals.map((d) => (
+                              <TableRow key={d.date}>
+                                <TableCell className="text-xs">
+                                  {formatDisplayDate(d.date)}
+                                </TableCell>
+                                <TableCell className="text-right text-xs tabular-nums">
+                                  {formatMeals(d.breakfast)}
+                                </TableCell>
+                                <TableCell className="text-right text-xs tabular-nums">
+                                  {formatMeals(d.lunch)}
+                                </TableCell>
+                                <TableCell className="text-right text-xs tabular-nums">
+                                  {formatMeals(d.dinner)}
+                                </TableCell>
+                                <TableCell className="text-right font-semibold text-xs tabular-nums">
+                                  {formatMeals(d.total)}
+                                </TableCell>
+                              </TableRow>
+                            ))
+                          )}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-semibold">
+                      Shared Utility Bills Included ({houseSharedBills.length})
+                    </h4>
+                    <div className="rounded-xl border border-border overflow-hidden max-h-72 overflow-y-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Date</TableHead>
+                            <TableHead>Bill</TableHead>
+                            <TableHead>Category</TableHead>
+                            <TableHead className="text-right">House Bill</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {houseSharedBills.length === 0 ? (
+                            <TableRow>
+                              <TableCell
+                                colSpan={4}
+                                className="py-6 text-center text-xs text-muted-foreground"
+                              >
+                                No shared utility bills in {period.label}
+                              </TableCell>
+                            </TableRow>
+                          ) : (
+                            houseSharedBills.map((e) => (
+                              <TableRow key={e.id}>
+                                <TableCell className="text-xs">
+                                  {formatDisplayDate(e.purchase_date)}
+                                </TableCell>
+                                <TableCell className="text-xs font-medium">
+                                  {e.title}
+                                </TableCell>
+                                <TableCell className="text-xs text-muted-foreground">
+                                  {e.category_name}
+                                </TableCell>
+                                <TableCell className="text-right font-semibold text-xs tabular-nums">
                                   {formatCurrency(e.amount, sym)}
                                 </TableCell>
                               </TableRow>

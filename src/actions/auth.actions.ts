@@ -29,7 +29,10 @@ export async function loginAction(input: LoginInput): Promise<ActionResult> {
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    const msg = error.message.toLowerCase().includes('rate limit')
+      ? 'Supabase built-in email limit reached (2 emails/hour on free tier). Disable "Confirm email" in Supabase Dashboard → Authentication → Providers → Email (or configure Custom SMTP) to allow instant unlimited signups.'
+      : error.message;
+    return { success: false, error: msg };
   }
 
   revalidatePath('/', 'layout');
@@ -57,7 +60,10 @@ export async function registerAction(
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    const msg = error.message.toLowerCase().includes('rate limit')
+      ? 'Supabase built-in email limit reached (2 emails/hour on free tier). Disable "Confirm email" in Supabase Dashboard → Authentication → Providers → Email (or configure Custom SMTP) to allow instant unlimited signups.'
+      : error.message;
+    return { success: false, error: msg };
   }
 
   const needsEmailConfirmation = !data.session;
@@ -99,7 +105,10 @@ export async function updateProfileAction(
     .eq('id', user.id);
 
   if (error) {
-    return { success: false, error: error.message };
+    const msg = error.message.toLowerCase().includes('rate limit')
+      ? 'Supabase built-in email limit reached (2 emails/hour on free tier). Disable "Confirm email" in Supabase Dashboard → Authentication → Providers → Email (or configure Custom SMTP) to allow instant unlimited signups.'
+      : error.message;
+    return { success: false, error: msg };
   }
 
   revalidatePath('/', 'layout');
@@ -123,7 +132,10 @@ export async function changePasswordAction(
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    const msg = error.message.toLowerCase().includes('rate limit')
+      ? 'Supabase built-in email limit reached (2 emails/hour on free tier). Disable "Confirm email" in Supabase Dashboard → Authentication → Providers → Email (or configure Custom SMTP) to allow instant unlimited signups.'
+      : error.message;
+    return { success: false, error: msg };
   }
 
   return { success: true, message: 'Password updated successfully' };

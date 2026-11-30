@@ -1,8 +1,18 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthHouseContext, getPeriodFullDataset } from '@/lib/data/queries';
-import { buildCsvString } from '@/lib/exports/csv';
+import { buildCsvString, buildMemberStatementCsv } from '@/lib/exports/csv';
 import { PAYMENT_METHOD_LABELS } from '@/lib/utils';
+
+const exportQuerySchema = z.object({
+  periodId: z.string().uuid('periodId must be a valid UUID'),
+  type: z
+    .enum(['settlement', 'expenses', 'collections', 'meals', 'member'])
+    .default('settlement'),
+  memberId: z.string().uuid('memberId must be a valid UUID').optional(),
+  format: z.enum(['csv', 'json']).default('csv'),
+});
 
 export async function GET(request: NextRequest) {
   const ctx = await getAuthHouseContext();
@@ -11,13 +21,22 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = request.nextUrl;
-  const periodId = searchParams.get('periodId');
-  const type = searchParams.get('type') ?? 'settlement';
-  const format = searchParams.get('format') ?? 'csv';
+  const rawMemberId = searchParams.get('memberId');
+  const parsed = exportQuerySchema.safeParse({
+    periodId: searchParams.get('periodId'),
+    type: searchParams.get('type') ?? 'settlement',
+    memberId: rawMemberId || undefined,
+    format: searchParams.get('format') ?? 'csv',
+  });
 
-  if (!periodId) {
-    return NextResponse.json({ error: 'periodId query param is required' }, { status: 400 });
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? 'Invalid export query parameters' },
+      { status: 400 }
+    );
   }
+
+  const { periodId, type, memberId, format } = parsed.data;
 
   const supabase = await createClient();
   const { data: period } = await supabase
@@ -33,22 +52,101 @@ export async function GET(request: NextRequest) {
 
   const dataset = await getPeriodFullDataset(ctx.house, period);
 
-  if (format === 'json') {
-    return NextResponse.json({
-      house: {
-        id: ctx.house.id,
-        name: ctx.house.name,
-        currencyCode: ctx.house.currency_code,
-        currencySymbol: ctx.house.currency_symbol,
-      },
-      period: {
-        id: period.id,
-        label: period.label,
-        status: period.status,
-      },
+  if (type === 'member') {
+    const targetMemberId = memberId ?? ctx.currentMember.id;
+    const memberAccounting = dataset.accounting.members.find(
+      (m) => m.memberId === targetMemberId
+    );
+    const memberProfile = dataset.members.find((m) => m.id === targetMemberId);
+
+    if (!memberAccounting) {
+      return NextResponse.json(
+        { error: 'Member not found in this house period' },
+        { status: 404 }
+      );
+    }
+
+    if (format === 'json') {
+      return NextResponse.json(
+        {
+          house: {
+            id: ctx.house.id,
+            name: ctx.house.name,
+            currencyCode: ctx.house.currency_code,
+            currencySymbol: ctx.house.currency_symbol,
+          },
+          period: { id: period.id, label: period.label, status: period.status },
+          member: memberAccounting,
+          meals: dataset.meals.filter((m) => m.member_id === targetMemberId),
+          collections: dataset.collections.filter((c) => c.member_id === targetMemberId),
+          expenses: dataset.expenses.filter(
+            (e) =>
+              e.purchased_by_member_id === targetMemberId ||
+              e.paid_by_member_id === targetMemberId
+          ),
+        },
+        {
+          headers: {
+            'Cache-Control': 'private, no-store',
+            'X-Content-Type-Options': 'nosniff',
+          },
+        }
+      );
+    }
+
+    const memberCsv = buildMemberStatementCsv({
+      house: ctx.house,
+      period,
       accounting: dataset.accounting,
-      categorySummary: dataset.categorySummary,
+      memberAccounting,
+      memberProfile,
+      meals: dataset.meals,
+      expenses: dataset.expenses,
+      collections: dataset.collections,
     });
+
+    const safeMemberSlug =
+      memberAccounting.memberName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'member';
+    const filename = `messmate_${safeMemberSlug}_${period.year}_${String(period.month).padStart(2, '0')}.csv`;
+
+    return new NextResponse(memberCsv, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  }
+
+  if (format === 'json') {
+    return NextResponse.json(
+      {
+        house: {
+          id: ctx.house.id,
+          name: ctx.house.name,
+          currencyCode: ctx.house.currency_code,
+          currencySymbol: ctx.house.currency_symbol,
+        },
+        period: {
+          id: period.id,
+          label: period.label,
+          status: period.status,
+        },
+        accounting: dataset.accounting,
+        categorySummary: dataset.categorySummary,
+      },
+      {
+        headers: {
+          'Cache-Control': 'private, no-store',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      }
+    );
   }
 
   let csv = '';
@@ -135,7 +233,8 @@ export async function GET(request: NextRequest) {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': `attachment; filename="${filename}"`,
-      'Cache-Control': 'no-store',
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
     },
   });
 }

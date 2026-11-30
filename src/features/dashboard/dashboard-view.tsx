@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   Calculator,
   CheckCircle2,
+  Download,
   Landmark,
   Plus,
   ShoppingBasket,
@@ -416,6 +417,7 @@ export function DashboardView({ ctx, dataset }: DashboardViewProps) {
                 <TableHead className="text-right">Personal Paid</TableHead>
                 <TableHead className="text-right">Net Balance</TableHead>
                 <TableHead className="text-right">Status</TableHead>
+                <TableHead className="text-right">A-Z CSV</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -460,6 +462,17 @@ export function DashboardView({ ctx, dataset }: DashboardViewProps) {
                   </TableCell>
                   <TableCell className="text-right">
                     <SettlementBadge status={m.settlementStatus} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button asChild size="sm" variant="ghost">
+                      <a
+                        href={`/api/reports/export?periodId=${period.id}&type=member&memberId=${m.memberId}`}
+                        title={`Download A-Z CSV for ${m.memberName}`}
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        CSV
+                      </a>
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}

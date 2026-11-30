@@ -13,7 +13,7 @@ export function toDecimal(value: string | number | Decimal | null | undefined): 
 
 export function formatCurrency(
   amount: string | number | Decimal | null | undefined,
-  symbol = 'RM',
+  symbol = '৳',
   options?: { signed?: boolean; decimals?: number }
 ): string {
   const dec = toDecimal(amount);

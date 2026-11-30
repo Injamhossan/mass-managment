@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import {
+  ArrowRightLeft,
   Check,
   Copy,
   KeyRound,
@@ -9,6 +10,9 @@ import {
   Loader2,
   Pencil,
   RefreshCw,
+  Shield,
+  ShieldCheck,
+  ShieldOff,
   Trash2,
   UserCheck,
   UserMinus,
@@ -21,7 +25,9 @@ import {
   addMemberAction,
   assignMemberAccountAction,
   removeMemberAction,
+  setMemberRoleAction,
   toggleMemberStatusAction,
+  transferHouseAdminAction,
   updateMemberAction,
 } from '@/actions/member.actions';
 import { regenerateInviteCodeAction } from '@/actions/house.actions';
@@ -80,8 +86,14 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
   const [assignMember, setAssignMember] = useState<HouseMemberRow | null>(null);
   const [assignEmail, setAssignEmail] = useState('');
 
+  // Admin Power Delegation / Transfer dialog
+  const [powerTarget, setPowerTarget] = useState<HouseMemberRow | null>(null);
+
   const activeCount = members.filter((m) => m.status === 'active').length;
   const linkedCount = members.filter((m) => Boolean(m.user_id)).length;
+  const adminCount = members.filter(
+    (m) => m.role === 'admin' && m.status === 'active'
+  ).length;
 
   const openAddDialog = () => {
     setEditingMember(null);
@@ -136,6 +148,54 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
     });
   };
 
+  const handleGrantAdmin = () => {
+    if (!powerTarget) return;
+    startTransition(async () => {
+      const res = await setMemberRoleAction(powerTarget.id, 'admin');
+      if (!res.success) {
+        toast.error(res.error ?? 'Failed to grant admin power');
+        return;
+      }
+      toast.success(res.message ?? 'Admin power granted');
+      setPowerTarget(null);
+    });
+  };
+
+  const handleTransferAdmin = () => {
+    if (!powerTarget) return;
+    if (
+      !window.confirm(
+        `Transfer House Admin power to ${powerTarget.display_name}? Your own account will become a normal member immediately.`
+      )
+    ) {
+      return;
+    }
+    startTransition(async () => {
+      const res = await transferHouseAdminAction(powerTarget.id);
+      if (!res.success) {
+        toast.error(res.error ?? 'Failed to transfer admin power');
+        return;
+      }
+      toast.success(res.message ?? 'Admin power transferred');
+      setPowerTarget(null);
+    });
+  };
+
+  const handleRevokeAdmin = (m: HouseMemberRow) => {
+    if (
+      !window.confirm(
+        `Revoke Admin power from ${m.display_name} and change them back to Normal Member?`
+      )
+    ) {
+      return;
+    }
+    startTransition(async () => {
+      const res = await setMemberRoleAction(m.id, 'member');
+      if (!res.success) toast.error(res.error ?? 'Failed to revoke admin power');
+      else toast.success(res.message ?? 'Admin power revoked');
+    });
+  };
+
   const handleToggleStatus = (m: HouseMemberRow) => {
     const next = m.status === 'active' ? 'inactive' : 'active';
     startTransition(async () => {
@@ -183,7 +243,7 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
     <div className="space-y-6">
       <PageHeader
         title="House Members"
-        description={`${activeCount} active member${activeCount === 1 ? '' : 's'} • ${linkedCount} linked login account${linkedCount === 1 ? '' : 's'}`}
+        description={`${activeCount} active member${activeCount === 1 ? '' : 's'} • ${adminCount} admin${adminCount === 1 ? '' : 's'} • ${linkedCount} linked login account${linkedCount === 1 ? '' : 's'}`}
         actions={
           ctx.isAdmin ? (
             <Button onClick={openAddDialog}>
@@ -194,31 +254,38 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
         }
       />
 
-      {/* House Invite Code Card */}
-      <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-primary" />
-              Roommate Invite Code
-            </CardTitle>
-            <CardDescription>
-              Share this code with housemates so they can register and join{' '}
-              <strong>{ctx.house.name}</strong> with their own MessMate login.
-            </CardDescription>
-          </div>
-          <div className="flex items-center gap-2">
-            <code className="rounded-lg border border-border bg-secondary px-3.5 py-2 font-mono text-sm font-bold tracking-widest">
-              {inviteCode}
-            </code>
-            <Button variant="outline" size="icon" onClick={handleCopyInvite} title="Copy code">
-              {copied ? (
-                <Check className="h-4 w-4 text-emerald-600" />
-              ) : (
-                <Copy className="h-4 w-4" />
-              )}
-            </Button>
-            {ctx.isAdmin && (
+      {/* Admin-Only Invite Code Card OR Member Permission Info Card */}
+      {ctx.isAdmin ? (
+        <Card>
+          <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <CardTitle className="flex items-center gap-2">
+                <KeyRound className="h-4 w-4 text-primary" />
+                Roommate Invite Code (Admin Only)
+              </CardTitle>
+              <CardDescription>
+                Visible strictly to House Admins (never shown or sent to normal
+                members). Share this code with new roommates—or add them by email via{' '}
+                <strong>Add Member</strong>. Click Refresh anytime to invalidate an old
+                code.
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <code className="rounded-lg border border-border bg-secondary px-3.5 py-2 font-mono text-sm font-bold tracking-widest">
+                {inviteCode}
+              </code>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={handleCopyInvite}
+                title="Copy code"
+              >
+                {copied ? (
+                  <Check className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )}
+              </Button>
               <Button
                 variant="outline"
                 size="icon"
@@ -228,10 +295,27 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
               >
                 <RefreshCw className="h-4 w-4" />
               </Button>
-            )}
-          </div>
-        </CardHeader>
-      </Card>
+            </div>
+          </CardHeader>
+        </Card>
+      ) : (
+        <Card className="border-blue-200/70 bg-blue-50/40 dark:border-blue-900/50 dark:bg-blue-950/20">
+          <CardContent className="p-4 flex items-start gap-3 text-sm">
+            <Shield className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
+            <div className="space-y-0.5">
+              <p className="font-semibold text-foreground">
+                Normal Member Access (Read-Only House Controls)
+              </p>
+              <p className="text-xs text-muted-foreground">
+                You can view all house records, update your own daily meals, and submit
+                your own bazar expenses or payments for Admin approval. Member
+                management, approvals, settings, and closing months are restricted to
+                House Admins.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Member Directory Table */}
       <Card>
@@ -241,8 +325,9 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
             Member Roster ({members.length})
           </CardTitle>
           <CardDescription>
-            Each house has strictly one primary House Admin. Members can view all house
-            records and manage their own meals and submissions.
+            {ctx.isAdmin
+              ? 'Use the shield icon to grant Admin power, transfer Admin role, or revoke Admin power from another member.'
+              : 'All members in your bachelor house and their current roles.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -259,109 +344,217 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {members.map((m) => (
-                <TableRow key={m.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                        {getInitials(m.display_name)}
-                      </div>
-                      <div>
-                        <p className="font-medium text-foreground">
-                          {m.display_name}
-                          {m.id === ctx.currentMember.id && (
-                            <Badge variant="info" className="ml-2 text-[10px]">
-                              You
-                            </Badge>
-                          )}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {m.email || 'No email assigned'}
-                        </p>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <RoleBadge role={m.role} />
-                  </TableCell>
-                  <TableCell>
-                    {m.user_id ? (
-                      <Badge variant="positive">Login Linked</Badge>
-                    ) : (
-                      <Badge variant="warning">Pending Login</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    <div>{m.room_number ? `Room ${m.room_number}` : '—'}</div>
-                    <div>{m.phone || ''}</div>
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {formatDisplayDate(m.joined_at)}
-                  </TableCell>
-                  <TableCell>
-                    <MemberStatusBadge status={m.status} />
-                  </TableCell>
-                  {ctx.isAdmin && (
-                    <TableCell className="text-right">
-                      <div className="inline-flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => openEditDialog(m)}
-                          title="Edit member"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => {
-                            setAssignMember(m);
-                            setAssignEmail(m.email ?? '');
-                          }}
-                          title="Assign login account email"
-                        >
-                          <Link2 className="h-4 w-4" />
-                        </Button>
-                        {m.role !== 'admin' && (
-                          <>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              disabled={isPending}
-                              onClick={() => handleToggleStatus(m)}
-                              title={
-                                m.status === 'active'
-                                  ? 'Deactivate member'
-                                  : 'Reactivate member'
-                              }
-                            >
-                              {m.status === 'active' ? (
-                                <UserMinus className="h-4 w-4 text-amber-600" />
-                              ) : (
-                                <UserCheck className="h-4 w-4 text-emerald-600" />
-                              )}
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              disabled={isPending}
-                              onClick={() => handleRemove(m)}
-                              title="Remove member"
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </>
-                        )}
+              {members.map((m) => {
+                const isSelf = m.id === ctx.currentMember.id;
+                const canReceiveAdmin =
+                  m.role === 'member' && m.status === 'active' && Boolean(m.user_id);
+                const canRevokeAdmin = m.role === 'admin' && !isSelf && adminCount > 1;
+
+                return (
+                  <TableRow key={m.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                          {getInitials(m.display_name)}
+                        </div>
+                        <div>
+                          <p className="font-medium text-foreground">
+                            {m.display_name}
+                            {isSelf && (
+                              <Badge variant="info" className="ml-2 text-[10px]">
+                                You
+                              </Badge>
+                            )}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {m.email || 'No email assigned'}
+                          </p>
+                        </div>
                       </div>
                     </TableCell>
-                  )}
-                </TableRow>
-              ))}
+                    <TableCell>
+                      <RoleBadge role={m.role} />
+                    </TableCell>
+                    <TableCell>
+                      {m.user_id ? (
+                        <Badge variant="positive">Login Linked</Badge>
+                      ) : (
+                        <Badge variant="warning">Pending Login</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      <div>{m.room_number ? `Room ${m.room_number}` : '—'}</div>
+                      <div>{m.phone || ''}</div>
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {formatDisplayDate(m.joined_at)}
+                    </TableCell>
+                    <TableCell>
+                      <MemberStatusBadge status={m.status} />
+                    </TableCell>
+                    {ctx.isAdmin && (
+                      <TableCell className="text-right">
+                        <div className="inline-flex items-center gap-1">
+                          {canReceiveAdmin && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              disabled={isPending}
+                              onClick={() => setPowerTarget(m)}
+                              title="Give or Transfer Admin Power"
+                            >
+                              <ShieldCheck className="h-4 w-4 text-primary" />
+                            </Button>
+                          )}
+                          {canRevokeAdmin && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              disabled={isPending}
+                              onClick={() => handleRevokeAdmin(m)}
+                              title="Revoke Admin Power"
+                            >
+                              <ShieldOff className="h-4 w-4 text-amber-600" />
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => openEditDialog(m)}
+                            title="Edit member"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              setAssignMember(m);
+                              setAssignEmail(m.email ?? '');
+                            }}
+                            title="Assign login account email"
+                          >
+                            <Link2 className="h-4 w-4" />
+                          </Button>
+                          {m.role !== 'admin' && (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                disabled={isPending}
+                                onClick={() => handleToggleStatus(m)}
+                                title={
+                                  m.status === 'active'
+                                    ? 'Deactivate member'
+                                    : 'Reactivate member'
+                                }
+                              >
+                                {m.status === 'active' ? (
+                                  <UserMinus className="h-4 w-4 text-amber-600" />
+                                ) : (
+                                  <UserCheck className="h-4 w-4 text-emerald-600" />
+                                )}
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                disabled={isPending}
+                                onClick={() => handleRemove(m)}
+                                title="Remove member"
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
+
+      {/* Grant or Transfer Admin Power Dialog */}
+      <Dialog
+        open={Boolean(powerTarget)}
+        onOpenChange={(open) => !open && setPowerTarget(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-primary" />
+              Give Admin Power to {powerTarget?.display_name}
+            </DialogTitle>
+            <DialogDescription>
+              Choose whether to add <strong>{powerTarget?.display_name}</strong> as a
+              Co-Admin or hand over House Admin control completely. All role changes are
+              logged in Audit Logs.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 py-1">
+            <div className="rounded-xl border border-border p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold">Option 1: Make Co-Admin</p>
+                <Badge variant="info">Keep Your Admin Role</Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Gives {powerTarget?.display_name} full House Admin permissions while you
+                also remain an Admin. You can revoke their Admin power anytime.
+              </p>
+              <Button
+                className="w-full"
+                disabled={isPending}
+                onClick={handleGrantAdmin}
+              >
+                {isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ShieldCheck className="h-4 w-4" />
+                )}
+                Grant Admin Power
+              </Button>
+            </div>
+
+            <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 space-y-2 dark:border-amber-900/60 dark:bg-amber-950/20">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold">Option 2: Transfer Admin & Step Down</p>
+                <Badge variant="warning">Hand Over</Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Makes {powerTarget?.display_name} the House Admin and immediately changes
+                your own account to a Normal Member.
+              </p>
+              <Button
+                variant="outline"
+                className="w-full"
+                disabled={isPending}
+                onClick={handleTransferAdmin}
+              >
+                {isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ArrowRightLeft className="h-4 w-4" />
+                )}
+                Transfer Admin Power & Step Down
+              </Button>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setPowerTarget(null)}
+            >
+              Cancel
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Add / Edit Member Dialog */}
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
@@ -412,7 +605,7 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
                 <Label htmlFor="mPhone">Phone</Label>
                 <Input
                   id="mPhone"
-                  placeholder="+60 11-2345 6789"
+                  placeholder="+880 1712-345678"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                 />

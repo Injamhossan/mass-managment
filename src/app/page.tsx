@@ -1,11 +1,13 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { getAuthHouseContext, getCurrentUser } from '@/lib/data/queries';
 import { SetupRequiredScreen } from '@/components/shared/setup-required';
 import { Skeleton } from '@/components/ui/skeleton';
 
 async function RootRedirector() {
+  await connection();
   if (!isSupabaseConfigured()) {
     return <SetupRequiredScreen />;
   }

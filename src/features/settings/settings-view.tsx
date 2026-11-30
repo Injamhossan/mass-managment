@@ -189,7 +189,7 @@ export function SettingsView({
         description="Configure house accounting preferences, expense categories, personal profile, theme, and inspect immutable change history."
       />
 
-      <Tabs defaultValue="house">
+      <Tabs defaultValue={ctx.isAdmin ? 'house' : 'profile'}>
         <TabsList>
           <TabsTrigger value="house">
             <Building2 className="h-4 w-4" />

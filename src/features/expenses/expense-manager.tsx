@@ -754,17 +754,19 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
               </div>
             </div>
 
-            {/* Meal Eligibility Switch */}
+            {/* Meal Eligibility Switch (Admin Only Override) */}
             <div className="flex items-center justify-between rounded-lg border border-border bg-secondary/40 px-3.5 py-2.5">
               <div>
                 <p className="text-sm font-medium">Include in Monthly Meal Rate</p>
                 <p className="text-xs text-muted-foreground">
-                  Turn off for utilities (Electricity, Water, Internet, Cleaning) so they
-                  allocate separately.
+                  {ctx.isAdmin
+                    ? 'Turn off for utilities (Electricity, Water, Internet, Cleaning) so they allocate separately.'
+                    : 'Automatically set by category (only House Admin can override).'}
                 </p>
               </div>
               <Switch
                 checked={isMealRelated}
+                disabled={!ctx.isAdmin}
                 onCheckedChange={setIsMealRelated}
               />
             </div>

@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { getAuthHouseContext, getCurrentUser } from '@/lib/data/queries';
 import { SetupRequiredScreen } from '@/components/shared/setup-required';
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 };
 
 async function OnboardingContent() {
+  await connection();
   if (!isSupabaseConfigured()) {
     return <SetupRequiredScreen />;
   }

@@ -50,8 +50,8 @@ export const CURRENCIES: ReadonlyArray<{
   symbol: string;
   name: string;
 }> = [
+  { code: 'BDT', symbol: '৳', name: 'Bangladeshi Taka (BDT ৳)' },
   { code: 'MYR', symbol: 'RM', name: 'Malaysian Ringgit (RM)' },
-  { code: 'BDT', symbol: '৳', name: 'Bangladeshi Taka (৳)' },
   { code: 'USD', symbol: '$', name: 'US Dollar ($)' },
   { code: 'SGD', symbol: 'S$', name: 'Singapore Dollar (S$)' },
   { code: 'INR', symbol: '₹', name: 'Indian Rupee (₹)' },

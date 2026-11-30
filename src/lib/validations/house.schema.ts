@@ -3,8 +3,8 @@ import { z } from 'zod';
 export const createHouseSchema = z.object({
   name: z.string().trim().min(2, 'House name must be at least 2 characters').max(80),
   address: z.string().trim().max(200).optional().or(z.literal('')),
-  currencyCode: z.string().trim().min(3).max(5).default('MYR'),
-  currencySymbol: z.string().trim().min(1).max(5).default('RM'),
+  currencyCode: z.string().trim().min(3).max(5).default('BDT'),
+  currencySymbol: z.string().trim().min(1).max(5).default('৳'),
   sharedExpensePolicy: z.enum(['equal_active', 'proportional_meals']).default('equal_active'),
 });
 

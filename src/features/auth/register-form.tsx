@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import { CheckCircle2, Loader2, UserPlus } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { registerSchema, type RegisterInput } from '@/lib/validations/auth.schema';
 import { registerAction } from '@/actions/auth.actions';
@@ -25,6 +25,7 @@ export function RegisterForm() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [awaitingEmailConfirm, setAwaitingEmailConfirm] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const {
     register,
@@ -42,10 +43,13 @@ export function RegisterForm() {
   });
 
   const onSubmit = (values: RegisterInput) => {
+    setServerError(null);
     startTransition(async () => {
       const result = await registerAction(values);
       if (!result.success) {
-        toast.error(result.error ?? 'Registration failed');
+        const msg = result.error ?? 'Registration failed';
+        setServerError(msg);
+        toast.error(msg);
         return;
       }
 
@@ -93,6 +97,15 @@ export function RegisterForm() {
       </CardHeader>
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <CardContent className="space-y-4">
+          {serverError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <p>{serverError}</p>
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="fullName">Full Name</Label>
             <Input
@@ -125,7 +138,7 @@ export function RegisterForm() {
             <Input
               id="phone"
               type="tel"
-              placeholder="+60 12-345 6789"
+              placeholder="+880 1712-345678"
               autoComplete="tel"
               {...register('phone')}
             />

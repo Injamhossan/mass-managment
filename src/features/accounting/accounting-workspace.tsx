@@ -5,20 +5,25 @@ import {
   AlertTriangle,
   Calculator,
   CheckCircle2,
+  FileSpreadsheet,
   Landmark,
   Loader2,
   Lock,
+  Receipt,
   ShieldCheck,
   Unlock,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { PeriodFullDataset } from '@/lib/data/queries';
+import type { MemberAccountingRow } from '@/types/accounting.types';
 import type { AuthHouseContext } from '@/types/member.types';
 import {
   closeMonthlyPeriodAction,
   reopenMonthlyPeriodAction,
   toggleSettlementPaidAction,
 } from '@/actions/accounting.actions';
+import { buildMemberStatementCsv, downloadCsvFile } from '@/lib/exports/csv';
+import { downloadMemberReceiptPdf } from '@/lib/exports/pdf';
 import { formatCurrency, formatMeals } from '@/lib/currency';
 import { formatDisplayDateTime } from '@/lib/date';
 import { PageHeader, PeriodLockBanner } from '@/components/shared/page-header';
@@ -113,6 +118,39 @@ export function AccountingWorkspace({ ctx, dataset }: AccountingWorkspaceProps) 
 
   const pendingApprovals =
     accounting.pendingExpensesCount + accounting.pendingCollectionsCount;
+
+  const handleMemberPdf = (m: MemberAccountingRow) => {
+    const memberProfile = dataset.members.find((x) => x.id === m.memberId);
+    downloadMemberReceiptPdf({
+      house: ctx.house,
+      period,
+      accounting,
+      memberAccounting: m,
+      memberProfile,
+      meals: dataset.meals,
+      expenses: dataset.expenses,
+      collections: dataset.collections,
+    });
+    toast.success(`Downloaded A-Z PDF receipt for ${m.memberName}`);
+  };
+
+  const handleMemberCsv = (m: MemberAccountingRow) => {
+    const memberProfile = dataset.members.find((x) => x.id === m.memberId);
+    const csv = buildMemberStatementCsv({
+      house: ctx.house,
+      period,
+      accounting,
+      memberAccounting: m,
+      memberProfile,
+      meals: dataset.meals,
+      expenses: dataset.expenses,
+      collections: dataset.collections,
+    });
+    const safeMember = m.memberName.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'member';
+    const safePeriod = period.label.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    downloadCsvFile(`messmate_az_${safeMember}_${safePeriod}.csv`, csv);
+    toast.success(`Downloaded A-Z CSV for ${m.memberName}`);
+  };
 
   return (
     <div className="space-y-6">
@@ -276,6 +314,7 @@ export function AccountingWorkspace({ ctx, dataset }: AccountingWorkspaceProps) 
                 <TableHead className="text-right">Personal Paid</TableHead>
                 <TableHead className="text-right">Final Balance</TableHead>
                 <TableHead className="text-right">Pay / Receive</TableHead>
+                <TableHead className="text-right">Receipt / CSV</TableHead>
                 {ctx.isAdmin && <TableHead className="text-right">Settlement</TableHead>}
               </TableRow>
             </TableHeader>
@@ -334,6 +373,28 @@ export function AccountingWorkspace({ ctx, dataset }: AccountingWorkspaceProps) 
                       )}
                     </div>
                   </TableCell>
+                  <TableCell className="text-right">
+                    <div className="inline-flex items-center gap-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleMemberPdf(m)}
+                        title={`Download A-Z PDF receipt for ${m.memberName}`}
+                      >
+                        <Receipt className="h-3.5 w-3.5" />
+                        PDF
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleMemberCsv(m)}
+                        title={`Download A-Z CSV for ${m.memberName}`}
+                      >
+                        <FileSpreadsheet className="h-3.5 w-3.5" />
+                        CSV
+                      </Button>
+                    </div>
+                  </TableCell>
                   {ctx.isAdmin && (
                     <TableCell className="text-right">
                       {m.settlementStatus !== 'settled' ? (
@@ -379,7 +440,7 @@ export function AccountingWorkspace({ ctx, dataset }: AccountingWorkspaceProps) 
                 <TableCell className="text-right font-bold tabular-nums">
                   {formatCurrency(accounting.remainingCommonFundBalance, sym)}
                 </TableCell>
-                <TableCell colSpan={ctx.isAdmin ? 2 : 1} className="text-right text-xs">
+                <TableCell colSpan={ctx.isAdmin ? 3 : 2} className="text-right text-xs">
                   Common Fund Remainder
                 </TableCell>
               </TableRow>

@@ -34,7 +34,7 @@ export function OnboardingView({ userEmail }: { userEmail: string }) {
   // Create house state
   const [houseName, setHouseName] = useState('');
   const [address, setAddress] = useState('');
-  const [currencyCode, setCurrencyCode] = useState('MYR');
+  const [currencyCode, setCurrencyCode] = useState('BDT');
   const [policy, setPolicy] = useState<SharedExpensePolicy>('equal_active');
 
   // Join house state

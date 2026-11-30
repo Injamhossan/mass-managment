@@ -19,6 +19,22 @@ function revalidateExpenseDependents() {
   revalidatePath('/history');
 }
 
+function validateReceiptPath(
+  receiptUrl: string | null | undefined,
+  houseId: string
+): string | null {
+  if (!receiptUrl) return null;
+  const trimmed = receiptUrl.trim();
+  if (
+    !trimmed.startsWith(`${houseId}/`) ||
+    trimmed.includes('..') ||
+    !/^[a-zA-Z0-9/_.-]+$/.test(trimmed)
+  ) {
+    throw new Error('Invalid receipt storage path for this house');
+  }
+  return trimmed;
+}
+
 export async function createExpenseAction(
   input: ExpenseFormInput
 ): Promise<ActionResult> {
@@ -39,7 +55,30 @@ export async function createExpenseAction(
         ? data.paidByMemberId ?? purchasedById
         : ctx.currentMember.id;
 
+  let safeReceiptPath: string | null = null;
+  try {
+    safeReceiptPath = validateReceiptPath(data.receiptUrl, ctx.house.id);
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Invalid receipt path',
+    };
+  }
+
   const supabase = await createClient();
+
+  // Normal members cannot override category meal-eligibility rules server-side
+  let resolvedMealRelated = data.isMealRelated;
+  if (!ctx.isAdmin) {
+    const { data: cat } = await supabase
+      .from('expense_categories')
+      .select('is_meal_related')
+      .eq('id', data.categoryId)
+      .eq('house_id', ctx.house.id)
+      .single();
+    resolvedMealRelated = cat?.is_meal_related ?? true;
+  }
+
   const { error } = await supabase.from('expenses').insert({
     house_id: ctx.house.id,
     period_id: data.periodId,
@@ -51,9 +90,9 @@ export async function createExpenseAction(
     payment_source: data.paymentSource,
     paid_by_member_id: paidById,
     payment_method: data.paymentMethod,
-    is_meal_related: data.isMealRelated,
+    is_meal_related: resolvedMealRelated,
     description: data.description || null,
-    receipt_url: data.receiptUrl || null,
+    receipt_url: safeReceiptPath,
     status: ctx.isAdmin ? 'approved' : 'pending',
     submitted_by: ctx.userId,
     approved_by: ctx.isAdmin ? ctx.userId : null,
@@ -111,6 +150,29 @@ export async function updateExpenseAction(
         ? data.paidByMemberId ?? purchasedById
         : ctx.currentMember.id;
 
+  let resolvedMealRelated = data.isMealRelated;
+  if (!ctx.isAdmin) {
+    const { data: cat } = await supabase
+      .from('expense_categories')
+      .select('is_meal_related')
+      .eq('id', data.categoryId)
+      .eq('house_id', ctx.house.id)
+      .single();
+    resolvedMealRelated = cat?.is_meal_related ?? existing.is_meal_related;
+  }
+
+  let updatedReceiptPath = existing.receipt_url;
+  if (data.receiptUrl !== undefined) {
+    try {
+      updatedReceiptPath = validateReceiptPath(data.receiptUrl, ctx.house.id);
+    } catch (err) {
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : 'Invalid receipt path',
+      };
+    }
+  }
+
   const { error } = await supabase
     .from('expenses')
     .update({
@@ -122,9 +184,9 @@ export async function updateExpenseAction(
       payment_source: data.paymentSource,
       paid_by_member_id: paidById,
       payment_method: data.paymentMethod,
-      is_meal_related: data.isMealRelated,
+      is_meal_related: resolvedMealRelated,
       description: data.description || null,
-      receipt_url: data.receiptUrl ?? existing.receipt_url,
+      receipt_url: updatedReceiptPath,
     })
     .eq('id', expenseId)
     .eq('house_id', ctx.house.id);

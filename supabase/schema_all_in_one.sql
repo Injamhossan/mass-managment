@@ -27,8 +27,8 @@ CREATE TABLE IF NOT EXISTS public.houses (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL CHECK (char_length(trim(name)) >= 2),
   address TEXT,
-  currency_code TEXT NOT NULL DEFAULT 'MYR',
-  currency_symbol TEXT NOT NULL DEFAULT 'RM',
+  currency_code TEXT NOT NULL DEFAULT 'BDT',
+  currency_symbol TEXT NOT NULL DEFAULT '৳',
   shared_expense_policy TEXT NOT NULL DEFAULT 'equal_active'
     CHECK (shared_expense_policy IN ('equal_active', 'proportional_meals')),
   invite_code TEXT NOT NULL UNIQUE,
@@ -766,8 +766,8 @@ CREATE POLICY audit_logs_select_admin ON public.audit_logs
 CREATE OR REPLACE FUNCTION public.create_house_with_admin(
   p_name TEXT,
   p_address TEXT DEFAULT NULL,
-  p_currency_code TEXT DEFAULT 'MYR',
-  p_currency_symbol TEXT DEFAULT 'RM',
+  p_currency_code TEXT DEFAULT 'BDT',
+  p_currency_symbol TEXT DEFAULT '৳',
   p_shared_expense_policy TEXT DEFAULT 'equal_active'
 )
 RETURNS public.houses
@@ -804,8 +804,8 @@ BEGIN
   ) VALUES (
     trim(p_name),
     NULLIF(trim(COALESCE(p_address, '')), ''),
-    COALESCE(NULLIF(trim(p_currency_code), ''), 'MYR'),
-    COALESCE(NULLIF(trim(p_currency_symbol), ''), 'RM'),
+    COALESCE(NULLIF(trim(p_currency_code), ''), 'BDT'),
+    COALESCE(NULLIF(trim(p_currency_symbol), ''), '৳'),
     COALESCE(NULLIF(trim(p_shared_expense_policy), ''), 'equal_active'),
     public.generate_invite_code(),
     v_uid
@@ -1843,3 +1843,401 @@ CREATE POLICY receipts_house_delete ON storage.objects
       OR owner = auth.uid()
     )
   );
+-- ============================================================================
+-- MessMate – Smart Bachelor Meal Manager
+-- Migration 004: Admin Power Delegation, Transfer & Last-Admin Protection
+--
+-- Run this script once in Supabase Dashboard -> SQL Editor on existing projects
+-- to allow the House Admin to grant, revoke, or transfer Admin power safely.
+-- ============================================================================
+
+-- Allow granting co-admin power (protected by Last-Admin checks in RPCs below)
+DROP INDEX IF EXISTS public.idx_one_active_admin_per_house;
+
+-- 1. Admin: Grant or Revoke Admin Power for a house member
+CREATE OR REPLACE FUNCTION public.set_member_role(
+  p_member_id UUID,
+  p_new_role TEXT
+)
+RETURNS public.house_members
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_target public.house_members%ROWTYPE;
+  v_old_json JSONB;
+  v_active_admin_count INTEGER;
+BEGIN
+  IF p_new_role NOT IN ('admin', 'member') THEN
+    RAISE EXCEPTION 'Role must be admin or member';
+  END IF;
+
+  SELECT * INTO v_target
+  FROM public.house_members
+  WHERE id = p_member_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Member not found';
+  END IF;
+
+  IF NOT public.is_house_admin(v_target.house_id) THEN
+    RAISE EXCEPTION 'Only a House Admin can grant or revoke admin power';
+  END IF;
+
+  IF v_target.role = p_new_role THEN
+    RETURN v_target;
+  END IF;
+
+  IF p_new_role = 'admin' THEN
+    IF v_target.status <> 'active' THEN
+      RAISE EXCEPTION 'Only active members can be granted admin power';
+    END IF;
+    IF v_target.user_id IS NULL THEN
+      RAISE EXCEPTION 'This member must have a linked MessMate login account before receiving admin power';
+    END IF;
+  ELSE
+    -- Last-Admin Protection Guard
+    SELECT COUNT(*)
+    INTO v_active_admin_count
+    FROM public.house_members
+    WHERE house_id = v_target.house_id
+      AND role = 'admin'
+      AND status = 'active'
+      AND id <> v_target.id;
+
+    IF v_active_admin_count < 1 THEN
+      RAISE EXCEPTION 'At least one active House Admin must remain in the house. Grant admin power to another member first.';
+    END IF;
+  END IF;
+
+  v_old_json := to_jsonb(v_target);
+
+  UPDATE public.house_members
+  SET role = p_new_role,
+      updated_at = NOW()
+  WHERE id = p_member_id
+  RETURNING * INTO v_target;
+
+  PERFORM public.write_audit_log(
+    v_target.house_id,
+    NULL,
+    CASE WHEN p_new_role = 'admin' THEN 'admin_granted' ELSE 'admin_revoked' END,
+    'member',
+    v_target.id,
+    v_old_json,
+    to_jsonb(v_target),
+    CASE
+      WHEN p_new_role = 'admin' THEN 'Admin power granted to ' || v_target.display_name
+      ELSE 'Admin power revoked from ' || v_target.display_name
+    END
+  );
+
+  RETURN v_target;
+END;
+$$;
+
+-- 2. Admin: Atomically transfer admin power to another active linked member
+--    (Target becomes 'admin', calling admin steps down to 'member')
+CREATE OR REPLACE FUNCTION public.transfer_house_admin(
+  p_target_member_id UUID
+)
+RETURNS public.house_members
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_target public.house_members%ROWTYPE;
+  v_current public.house_members%ROWTYPE;
+BEGIN
+  SELECT * INTO v_target
+  FROM public.house_members
+  WHERE id = p_target_member_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Target member not found';
+  END IF;
+
+  IF NOT public.is_house_admin(v_target.house_id) THEN
+    RAISE EXCEPTION 'Only a House Admin can transfer admin power';
+  END IF;
+
+  IF v_target.status <> 'active' THEN
+    RAISE EXCEPTION 'Target member must be active to become House Admin';
+  END IF;
+
+  IF v_target.user_id IS NULL THEN
+    RAISE EXCEPTION 'Target member must have a linked login account before transferring admin power';
+  END IF;
+
+  SELECT * INTO v_current
+  FROM public.house_members
+  WHERE house_id = v_target.house_id
+    AND user_id = auth.uid()
+  FOR UPDATE;
+
+  IF v_current.id = v_target.id THEN
+    RAISE EXCEPTION 'You are already a House Admin';
+  END IF;
+
+  UPDATE public.house_members
+  SET role = 'admin', updated_at = NOW()
+  WHERE id = v_target.id
+  RETURNING * INTO v_target;
+
+  UPDATE public.house_members
+  SET role = 'member', updated_at = NOW()
+  WHERE id = v_current.id;
+
+  PERFORM public.write_audit_log(
+    v_target.house_id,
+    NULL,
+    'admin_transferred',
+    'member',
+    v_target.id,
+    jsonb_build_object('previous_admin_id', v_current.id, 'previous_admin_name', v_current.display_name),
+    jsonb_build_object('new_admin_id', v_target.id, 'new_admin_name', v_target.display_name),
+    'House Admin role transferred from ' || v_current.display_name || ' to ' || v_target.display_name
+  );
+
+  RETURN v_target;
+END;
+$$;
+-- ============================================================================
+-- MessMate – Smart Bachelor Meal Manager
+-- Migration 005: Database-Level Security Hardening
+--   1. Column-level lock on houses.invite_code (blocks direct PostgREST reads by non-admins)
+--   2. Admin-only RPC get_house_invite_code(p_house_id)
+--   3. Cross-house FK integrity guards on meal_entries, expenses & collections (prevents IDOR)
+-- ============================================================================
+
+-- 1. Lock houses.invite_code at the PostgreSQL privilege level so normal members
+--    cannot read invite_code even if they call Supabase PostgREST directly!
+REVOKE SELECT ON public.houses FROM authenticated, anon;
+GRANT SELECT (
+  id,
+  name,
+  address,
+  currency_code,
+  currency_symbol,
+  shared_expense_policy,
+  created_by,
+  created_at,
+  updated_at
+) ON public.houses TO authenticated;
+
+-- Admin-only RPC to fetch the house invite code
+CREATE OR REPLACE FUNCTION public.get_house_invite_code(p_house_id UUID)
+RETURNS TEXT
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_code TEXT;
+BEGIN
+  IF NOT public.is_house_admin(p_house_id) THEN
+    RAISE EXCEPTION 'Only House Admins can view the house invite code';
+  END IF;
+
+  SELECT invite_code INTO v_code
+  FROM public.houses
+  WHERE id = p_house_id;
+
+  RETURN COALESCE(v_code, '');
+END;
+$$;
+
+-- 2. Harden guard_meal_entry(): verify member_id belongs to NEW.house_id
+CREATE OR REPLACE FUNCTION public.guard_meal_entry()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_period public.monthly_periods%ROWTYPE;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    SELECT * INTO v_period FROM public.monthly_periods WHERE id = OLD.period_id;
+    IF v_period.status = 'closed' THEN
+      RAISE EXCEPTION 'Cannot delete meal entries in a closed monthly period. Reopen the month first.';
+    END IF;
+    RETURN OLD;
+  END IF;
+
+  SELECT * INTO v_period FROM public.monthly_periods WHERE id = NEW.period_id;
+  IF NOT FOUND OR v_period.house_id <> NEW.house_id THEN
+    RAISE EXCEPTION 'Invalid monthly period for this house';
+  END IF;
+  IF v_period.status = 'closed' THEN
+    RAISE EXCEPTION 'Cannot modify meal entries in a closed monthly period. Reopen the month first.';
+  END IF;
+  IF NEW.meal_date < v_period.start_date OR NEW.meal_date > v_period.end_date THEN
+    RAISE EXCEPTION 'Meal date % is outside monthly period % (% to %)',
+      NEW.meal_date, v_period.label, v_period.start_date, v_period.end_date;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.house_members hm
+    WHERE hm.id = NEW.member_id AND hm.house_id = NEW.house_id
+  ) THEN
+    RAISE EXCEPTION 'Cross-house member reference is not allowed';
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    NEW.created_by := COALESCE(NEW.created_by, auth.uid());
+  END IF;
+  NEW.updated_by := auth.uid();
+
+  RETURN NEW;
+END;
+$$;
+
+-- 3. Harden guard_expense(): verify category, purchaser, payer & receipt path belong to NEW.house_id
+CREATE OR REPLACE FUNCTION public.guard_expense()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_period public.monthly_periods%ROWTYPE;
+  v_is_admin BOOLEAN;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    SELECT * INTO v_period FROM public.monthly_periods WHERE id = OLD.period_id;
+    IF v_period.status = 'closed' THEN
+      RAISE EXCEPTION 'Cannot delete expenses in a closed monthly period. Reopen the month first.';
+    END IF;
+    RETURN OLD;
+  END IF;
+
+  SELECT * INTO v_period FROM public.monthly_periods WHERE id = NEW.period_id;
+  IF NOT FOUND OR v_period.house_id <> NEW.house_id THEN
+    RAISE EXCEPTION 'Invalid monthly period for this house';
+  END IF;
+  IF v_period.status = 'closed' THEN
+    RAISE EXCEPTION 'Cannot modify expenses in a closed monthly period. Reopen the month first.';
+  END IF;
+  IF NEW.purchase_date < v_period.start_date OR NEW.purchase_date > v_period.end_date THEN
+    RAISE EXCEPTION 'Purchase date % is outside monthly period %', NEW.purchase_date, v_period.label;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.expense_categories ec
+    WHERE ec.id = NEW.category_id AND ec.house_id = NEW.house_id
+  ) THEN
+    RAISE EXCEPTION 'Cross-house expense category is not allowed';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.house_members hm
+    WHERE hm.id = NEW.purchased_by_member_id AND hm.house_id = NEW.house_id
+  ) THEN
+    RAISE EXCEPTION 'Cross-house purchaser reference is not allowed';
+  END IF;
+
+  IF NEW.payment_source = 'common_fund' THEN
+    NEW.paid_by_member_id := NULL;
+  ELSE
+    IF NEW.paid_by_member_id IS NULL THEN
+      NEW.paid_by_member_id := NEW.purchased_by_member_id;
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM public.house_members hm
+      WHERE hm.id = NEW.paid_by_member_id AND hm.house_id = NEW.house_id
+    ) THEN
+      RAISE EXCEPTION 'Cross-house payer reference is not allowed';
+    END IF;
+  END IF;
+
+  IF NEW.receipt_url IS NOT NULL AND NEW.receipt_url <> '' THEN
+    IF left(NEW.receipt_url, length(NEW.house_id::TEXT) + 1) <> (NEW.house_id::TEXT || '/')
+       OR position('..' in NEW.receipt_url) > 0 THEN
+      RAISE EXCEPTION 'Invalid receipt storage path for this house';
+    END IF;
+  END IF;
+
+  v_is_admin := public.is_house_admin(NEW.house_id);
+  IF auth.uid() IS NOT NULL AND NOT v_is_admin THEN
+    IF NEW.status <> 'pending' THEN
+      RAISE EXCEPTION 'Only the House Admin can approve or reject expenses';
+    END IF;
+    NEW.approved_by := NULL;
+    NEW.approved_at := NULL;
+    NEW.rejection_reason := NULL;
+  ELSIF v_is_admin AND NEW.status = 'approved' AND NEW.approved_at IS NULL THEN
+    NEW.approved_by := auth.uid();
+    NEW.approved_at := NOW();
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    NEW.submitted_by := COALESCE(NEW.submitted_by, auth.uid());
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+-- 4. Harden guard_collection(): verify member_id belongs to NEW.house_id
+CREATE OR REPLACE FUNCTION public.guard_collection()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_period public.monthly_periods%ROWTYPE;
+  v_is_admin BOOLEAN;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    SELECT * INTO v_period FROM public.monthly_periods WHERE id = OLD.period_id;
+    IF v_period.status = 'closed' THEN
+      RAISE EXCEPTION 'Cannot delete collections in a closed monthly period. Reopen the month first.';
+    END IF;
+    RETURN OLD;
+  END IF;
+
+  SELECT * INTO v_period FROM public.monthly_periods WHERE id = NEW.period_id;
+  IF NOT FOUND OR v_period.house_id <> NEW.house_id THEN
+    RAISE EXCEPTION 'Invalid monthly period for this house';
+  END IF;
+  IF v_period.status = 'closed' THEN
+    RAISE EXCEPTION 'Cannot modify collections in a closed monthly period. Reopen the month first.';
+  END IF;
+  IF NEW.collection_date < v_period.start_date OR NEW.collection_date > v_period.end_date THEN
+    RAISE EXCEPTION 'Collection date % is outside monthly period %', NEW.collection_date, v_period.label;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.house_members hm
+    WHERE hm.id = NEW.member_id AND hm.house_id = NEW.house_id
+  ) THEN
+    RAISE EXCEPTION 'Cross-house member reference is not allowed';
+  END IF;
+
+  v_is_admin := public.is_house_admin(NEW.house_id);
+  IF auth.uid() IS NOT NULL AND NOT v_is_admin THEN
+    IF NEW.status <> 'pending' THEN
+      RAISE EXCEPTION 'Only the House Admin can approve or reject collections';
+    END IF;
+    NEW.approved_by := NULL;
+    NEW.approved_at := NULL;
+    NEW.rejection_reason := NULL;
+  ELSIF v_is_admin AND NEW.status = 'approved' AND NEW.approved_at IS NULL THEN
+    NEW.approved_by := auth.uid();
+    NEW.approved_at := NOW();
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    NEW.recorded_by := COALESCE(NEW.recorded_by, auth.uid());
+  END IF;
+
+  RETURN NEW;
+END;
+$$;

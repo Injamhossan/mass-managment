@@ -27,8 +27,8 @@ CREATE TABLE IF NOT EXISTS public.houses (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL CHECK (char_length(trim(name)) >= 2),
   address TEXT,
-  currency_code TEXT NOT NULL DEFAULT 'MYR',
-  currency_symbol TEXT NOT NULL DEFAULT 'RM',
+  currency_code TEXT NOT NULL DEFAULT 'BDT',
+  currency_symbol TEXT NOT NULL DEFAULT '৳',
   shared_expense_policy TEXT NOT NULL DEFAULT 'equal_active'
     CHECK (shared_expense_policy IN ('equal_active', 'proportional_meals')),
   invite_code TEXT NOT NULL UNIQUE,

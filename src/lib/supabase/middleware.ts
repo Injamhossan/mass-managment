@@ -54,17 +54,21 @@ export async function updateSession(request: NextRequest) {
   );
   const isAuthPage = PUBLIC_PATHS.includes(pathname);
 
-  if (!user && isProtected) {
+  if (!user && isProtected && request.method === 'GET') {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = '/login';
     loginUrl.searchParams.set('next', pathname);
-    return NextResponse.redirect(loginUrl);
+    const redirectRes = NextResponse.redirect(loginUrl);
+    supabaseResponse.cookies.getAll().forEach((c) => redirectRes.cookies.set(c));
+    return redirectRes;
   }
 
-  if (user && isAuthPage) {
+  if (user && isAuthPage && request.method === 'GET') {
     const dashboardUrl = request.nextUrl.clone();
     dashboardUrl.pathname = '/dashboard';
-    return NextResponse.redirect(dashboardUrl);
+    const redirectRes = NextResponse.redirect(dashboardUrl);
+    supabaseResponse.cookies.getAll().forEach((c) => redirectRes.cookies.set(c));
+    return redirectRes;
   }
 
   return supabaseResponse;

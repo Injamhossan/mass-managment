@@ -204,3 +204,56 @@ export async function removeMemberAction(memberId: string): Promise<ActionResult
   const result = data as { message?: string } | null;
   return { success: true, message: result?.message ?? 'Member updated' };
 }
+
+export async function setMemberRoleAction(
+  memberId: string,
+  nextRole: 'admin' | 'member'
+): Promise<ActionResult> {
+  const ctx = await getAuthHouseContext();
+  if (!ctx) return { success: false, error: 'Unauthorized' };
+  if (!ctx.isAdmin) {
+    return { success: false, error: 'Only a House Admin can manage admin permissions' };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('set_member_role', {
+    p_member_id: memberId,
+    p_new_role: nextRole,
+  });
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath('/', 'layout');
+  revalidateMemberViews();
+  return {
+    success: true,
+    message:
+      nextRole === 'admin'
+        ? `Granted Admin power to ${data?.display_name ?? 'member'}`
+        : `Revoked Admin power from ${data?.display_name ?? 'member'}`,
+  };
+}
+
+export async function transferHouseAdminAction(
+  targetMemberId: string
+): Promise<ActionResult> {
+  const ctx = await getAuthHouseContext();
+  if (!ctx) return { success: false, error: 'Unauthorized' };
+  if (!ctx.isAdmin) {
+    return { success: false, error: 'Only a House Admin can transfer admin power' };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('transfer_house_admin', {
+    p_target_member_id: targetMemberId,
+  });
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath('/', 'layout');
+  revalidateMemberViews();
+  return {
+    success: true,
+    message: `Transferred House Admin power to ${data?.display_name ?? 'member'}. You are now a normal member.`,
+  };
+}

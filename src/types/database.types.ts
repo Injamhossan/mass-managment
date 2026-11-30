@@ -557,6 +557,25 @@ export type Database = {
         };
         Returns: Database['public']['Tables']['settlement_records']['Row'];
       };
+      set_member_role: {
+        Args: {
+          p_member_id: string;
+          p_new_role: MemberRole;
+        };
+        Returns: Database['public']['Tables']['house_members']['Row'];
+      };
+      transfer_house_admin: {
+        Args: {
+          p_target_member_id: string;
+        };
+        Returns: Database['public']['Tables']['house_members']['Row'];
+      };
+      get_house_invite_code: {
+        Args: {
+          p_house_id: string;
+        };
+        Returns: string;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

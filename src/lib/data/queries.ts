@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import {
   buildCategoryExpenseSummary,
@@ -80,25 +81,56 @@ export const getAuthHouseContext = cache(async (): Promise<AuthHouseContext | nu
   const currentMember = memberships?.[0];
   if (!currentMember) return null;
 
-  const { data: house } = await supabase
+  const { data: houseData } = await supabase
     .from('houses')
-    .select('*')
+    .select(
+      'id, name, address, currency_code, currency_symbol, shared_expense_policy, created_by, created_at, updated_at'
+    )
     .eq('id', currentMember.house_id)
     .single();
 
-  if (!house) return null;
+  if (!houseData) return null;
+
+  const isAdmin =
+    currentMember.role === 'admin' && currentMember.status === 'active';
+
+  // Only House Admins ever fetch invite_code (protected both by PostgreSQL column privilege + RPC)
+  let inviteCode = '';
+  if (isAdmin) {
+    const { data: rpcCode, error: rpcErr } = await supabase.rpc(
+      'get_house_invite_code',
+      { p_house_id: houseData.id }
+    );
+    if (!rpcErr && typeof rpcCode === 'string') {
+      inviteCode = rpcCode;
+    } else {
+      // Graceful fallback if migration 005 has not been applied yet on the database
+      const { data: fallback } = await supabase
+        .from('houses')
+        .select('invite_code')
+        .eq('id', houseData.id)
+        .maybeSingle();
+      inviteCode = fallback?.invite_code ?? '';
+    }
+  }
+
+  const safeHouse: HouseRow = {
+    ...houseData,
+    invite_code: inviteCode,
+  };
 
   return {
     userId: user.id,
     userEmail: user.email ?? profile.email,
     profile,
-    house,
+    house: safeHouse,
     currentMember,
-    isAdmin: currentMember.role === 'admin' && currentMember.status === 'active',
+    isAdmin,
   };
 });
 
 export async function requireAuthHouseContext(): Promise<AuthHouseContext> {
+  await connection();
   const user = await getCurrentUser();
   if (!user) {
     redirect('/login');

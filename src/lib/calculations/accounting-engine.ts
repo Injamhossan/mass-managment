@@ -132,7 +132,7 @@ export function calculateMonthlyAccounting(
     expenses,
     collections,
     settlementRecords = [],
-    currencySymbol = 'RM',
+    currencySymbol = '৳',
   } = input;
 
   const policy: SharedExpensePolicy = period.shared_expense_policy ?? 'equal_active';

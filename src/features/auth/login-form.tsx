@@ -20,6 +20,32 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 
+const ALLOWED_REDIRECT_PREFIXES = [
+  '/dashboard',
+  '/meals',
+  '/expenses',
+  '/collections',
+  '/members',
+  '/accounting',
+  '/reports',
+  '/history',
+  '/settings',
+  '/onboarding',
+];
+
+function getSafeRedirectPath(nextPath?: string): string {
+  if (!nextPath) return '/dashboard';
+  // Prevent protocol-relative (//evil.com), backslash (/\evil.com), or control-char open redirects
+  if (!nextPath.startsWith('/') || nextPath.startsWith('//') || nextPath.includes('\\') || /[\r\n]/.test(nextPath)) {
+    return '/dashboard';
+  }
+  const pathnameOnly = nextPath.split('?')[0]?.split('#')[0] ?? '';
+  const isAllowed = ALLOWED_REDIRECT_PREFIXES.some(
+    (prefix) => pathnameOnly === prefix || pathnameOnly.startsWith(`${prefix}/`)
+  );
+  return isAllowed ? nextPath : '/dashboard';
+}
+
 export function LoginForm({ nextPath }: { nextPath?: string }) {
   const [isPending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -45,9 +71,7 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
           return;
         }
         toast.success('Welcome back!');
-        const destination =
-          nextPath && nextPath.startsWith('/') ? nextPath : '/dashboard';
-        window.location.assign(destination);
+        window.location.assign(getSafeRedirectPath(nextPath));
       } catch (err) {
         const msg =
           err instanceof Error ? err.message : 'Unable to reach authentication server';
