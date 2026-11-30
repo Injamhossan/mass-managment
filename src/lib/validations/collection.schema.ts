@@ -1,0 +1,16 @@
+import { z } from 'zod';
+
+export const collectionFormSchema = z.object({
+  periodId: z.string().uuid('Invalid monthly period'),
+  memberId: z.string().uuid('Please select a member'),
+  amount: z.coerce
+    .number()
+    .positive('Amount must be greater than zero')
+    .max(1000000, 'Amount exceeds maximum limit'),
+  collectionDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Select a valid collection date'),
+  paymentMethod: z.enum(['cash', 'bank', 'touch_n_go', 'other']),
+  transactionRef: z.string().trim().max(100).optional().or(z.literal('')),
+  note: z.string().trim().max(400).optional().or(z.literal('')),
+});
+
+export type CollectionFormInput = z.infer<typeof collectionFormSchema>;

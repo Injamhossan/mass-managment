@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MessMate – Smart Bachelor Meal Manager
 
-## Getting Started
+A production-ready, full-stack **Bachelor Mess Management System** built with **Next.js 16 (App Router)**, **TypeScript (strict mode)**, **Tailwind CSS**, **shadcn/ui (Radix UI)**, **Recharts**, **Decimal.js**, and **Supabase (PostgreSQL + Auth + Storage + Row Level Security)**.
 
-First, run the development server:
+## Key Features
+
+- **Role-Based Access Control (Database + Server Action enforced)**
+  - **Main Admin (House Manager)**: Strictly one primary admin per house (enforced by partial unique index). Manages house config, members, login assignments, monthly periods, approvals/rejections, month closing/reopening, and immutable audit logs.
+  - **Normal Members**: Full read transparency across the entire house dashboard, meals, expenses, collections, and settlements. Can log/edit their own meals, submit grocery expenses (with receipts) and payments for admin approval, and inspect personal statements.
+- **Automatic Decimal.js Accounting Engine**
+  - `Monthly Meal Rate = Approved Meal-Eligible Expenses ÷ Total Monthly Meals` (`"Not Available"` when total meals = 0).
+  - Separates **Meal-Eligible Bazar** from **Shared Utilities** (Water, Electricity, Internet, Cleaning) allocated via configurable policy (`Equal Split` or `Proportional to Meals`).
+  - Separates **Purchased By** from **Payment Source** (`Common House Fund` vs `Personal Out-of-Pocket`) — guaranteeing common-fund purchases are never double-counted as personal credit.
+  - Largest-Remainder cent reconciliation guarantees the double-entry identity:
+    `Remaining Common Fund Cash + Member Receivables = Member Payables` with `0.00` discrepancy.
+- **Monthly Accounting Periods & Historical Archive**
+  - Auto-creates the current calendar month period without ever modifying or deleting past months.
+  - Closing a month snapshots final `settlement_records` and locks records read-only for members.
+  - Reopening a closed month requires an admin reason permanently recorded in `audit_logs`.
+- **Financial Reports & Exports**
+  - Multi-section **PDF Statement** export (`jsPDF` + `jspdf-autotable`).
+  - Client & server-side authenticated **CSV** exports (`/api/reports/export`).
+  - Month-over-month comparison and multi-month trend charts.
+
+---
+
+## Quick Start
+
+### 1. Install Dependencies
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Configure Supabase Database
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Create a free project at [supabase.com](https://supabase.com).
+2. Open **SQL Editor** in your Supabase Dashboard.
+3. Paste and run [`supabase/schema_all_in_one.sql`](./supabase/schema_all_in_one.sql) (or run the 3 numbered migration files inside `supabase/migrations/` in order: `001_schema.sql`, `002_rls_and_rpcs.sql`, `003_triggers_and_storage.sql`).
+   - This creates all 10 normalized tables, constraints, indexes, Row Level Security policies, transactional RPCs, automatic audit triggers, and the private `receipts` storage bucket.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 3. Environment Variables
 
-## Learn More
+Copy `.env.example` to `.env.local` and fill in your Supabase URL and **Anon (Public)** key:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+cp .env.example .env.local
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-public-key
+MESSMATE_WEBHOOK_SECRET=your-optional-webhook-secret
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+> **Security Note:** Never expose `SUPABASE_SERVICE_ROLE_KEY` in browser/public environment variables.
 
-## Deploy on Vercel
+### 4. Run Development Server
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+pnpm dev
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Open [http://localhost:3000](http://localhost:3000), register your first account, and create your house (you automatically become the House Admin with all 11 expense categories and the current monthly period initialized). Share your house's **Invite Code** with roommates so they can sign up and join.
+
+---
+
+## Scripts
+
+- `pnpm dev` — Run Next.js dev server
+- `pnpm build` — Build production bundle
+- `pnpm typecheck` — Strict TypeScript check (`tsc --noEmit`)
+- `pnpm lint` — ESLint check
+- `pnpm test:accounting` — Run accounting engine unit tests
