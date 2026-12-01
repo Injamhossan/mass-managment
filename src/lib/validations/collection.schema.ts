@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidIsoDate } from '@/lib/date';
 
 export const collectionFormSchema = z.object({
   periodId: z.string().uuid('Invalid monthly period'),
@@ -7,7 +8,7 @@ export const collectionFormSchema = z.object({
     .number()
     .positive('Amount must be greater than zero')
     .max(1000000, 'Amount exceeds maximum limit'),
-  collectionDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Select a valid collection date'),
+  collectionDate: z.string().refine(isValidIsoDate, 'Select a valid collection date'),
   paymentMethod: z.enum(['cash', 'bank', 'touch_n_go', 'other']),
   transactionRef: z.string().trim().max(100).optional().or(z.literal('')),
   note: z.string().trim().max(400).optional().or(z.literal('')),

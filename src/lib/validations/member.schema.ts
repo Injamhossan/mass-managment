@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidIsoDate } from '@/lib/date';
 
 export const memberFormSchema = z.object({
   displayName: z.string().trim().min(2, 'Member name is required').max(80),
@@ -7,7 +8,7 @@ export const memberFormSchema = z.object({
   roomNumber: z.string().trim().max(20).optional().or(z.literal('')),
   joinedAt: z
     .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD format')
+    .refine(isValidIsoDate, 'Use a valid YYYY-MM-DD date')
     .optional(),
 });
 

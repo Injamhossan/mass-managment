@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidIsoDate } from '@/lib/date';
 
 export const expenseFormSchema = z
   .object({
@@ -9,7 +10,7 @@ export const expenseFormSchema = z
       .positive('Amount must be greater than zero')
       .max(1000000, 'Amount exceeds maximum limit'),
     categoryId: z.string().uuid('Please select a category'),
-    purchaseDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Select a valid purchase date'),
+    purchaseDate: z.string().refine(isValidIsoDate, 'Select a valid purchase date'),
     purchasedByMemberId: z.string().uuid('Select who purchased the items'),
     paymentSource: z.enum(['personal', 'common_fund']),
     paidByMemberId: z.string().uuid().nullable().optional(),

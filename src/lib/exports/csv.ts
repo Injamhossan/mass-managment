@@ -11,13 +11,16 @@ import type {
   MonthlyPeriodRow,
 } from '@/types/member.types';
 import { PAYMENT_METHOD_LABELS } from '@/lib/utils';
+import { toDecimal } from '@/lib/currency';
 
 function sanitizeFormulaCell(str: string): string {
-  // Neutralize Excel/Google Sheets CSV Formula Injection (DDE) while preserving pure negative numbers like -125.50
-  if (/^[=+@\t\r]/.test(str)) {
+  // Neutralize Excel/Google Sheets CSV Formula Injection (DDE), including leading whitespace,
+  // while preserving pure negative numbers like -125.50
+  const trimmed = str.trimStart();
+  if (/^[=+@\t\r]/.test(str) || /^[=+@]/.test(trimmed)) {
     return `'${str}`;
   }
-  if (str.startsWith('-') && !/^-\d+(\.\d+)?$/.test(str)) {
+  if (trimmed.startsWith('-') && !/^-\d+(\.\d+)?$/.test(trimmed)) {
     return `'${str}`;
   }
   return str;
@@ -76,7 +79,16 @@ export function groupMemberDailyMeals(
     existing.total = Number(
       (existing.breakfast + existing.lunch + existing.dinner).toFixed(1)
     );
-    if (m.note && !existing.note) existing.note = m.note;
+    if (m.note) {
+      const trimmedNote = m.note.trim();
+      if (trimmedNote) {
+        const parts = existing.note ? existing.note.split('; ') : [];
+        if (!parts.includes(trimmedNote)) {
+          parts.push(trimmedNote);
+          existing.note = parts.join('; ');
+        }
+      }
+    }
     byDate.set(m.meal_date, existing);
   }
   return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
@@ -128,10 +140,9 @@ export function buildMemberStatementCsv(payload: MemberStatementPayload): string
     .filter((e) => e.status === 'approved' && !e.is_meal_related)
     .sort((a, b) => a.purchase_date.localeCompare(b.purchase_date));
 
-  const totalCredits = (
-    memberAccounting.approvedContributionsNumber +
-    memberAccounting.personalExpensesPaidNumber
-  ).toFixed(2);
+  const totalCredits = toDecimal(memberAccounting.approvedContributions)
+    .plus(toDecimal(memberAccounting.personalExpensesPaid))
+    .toFixed(2);
 
   const verdict =
     memberAccounting.settlementStatus === 'to_receive'
@@ -153,7 +164,7 @@ export function buildMemberStatementCsv(payload: MemberStatementPayload): string
     ],
     ['Currency', `${house.currency_code} (${house.currency_symbol})`, 'Shared Utility Policy', accounting.policy === 'equal_active' ? 'Equal Split (Active Members)' : 'Proportional to Meals'],
     [],
-    ['=== 1. FINANCIAL SUMMARY & SETTLEMENT ==='],
+    ['[1. FINANCIAL SUMMARY & SETTLEMENT]'],
     ['Metric', 'Value', 'Notes'],
     ['House Meal Rate', accounting.mealRateExact ? `${house.currency_code} ${accounting.mealRateExact}` : 'Not Available', `Total Meal Bazar ${accounting.mealEligibleExpenses} / ${accounting.totalMeals} house meals`],
     ['Member Breakfast Meals', memberAccounting.breakfastMeals, ''],
@@ -169,13 +180,13 @@ export function buildMemberStatementCsv(payload: MemberStatementPayload): string
     ['Final Net Balance (B - A)', memberAccounting.netBalance, verdict],
     ['Settlement Paid Status', memberAccounting.isPaidSettled ? 'Marked Settled' : 'Open / Pending', memberAccounting.settledAt || ''],
     [],
-    ['=== 2. DAILY MEAL LOG (A-Z) ==='],
+    ['[2. DAILY MEAL LOG (A-Z)]'],
     ['Date', 'Breakfast', 'Lunch', 'Dinner', 'Day Total', 'Note'],
     ...(dailyMeals.length > 0
       ? dailyMeals.map((d) => [d.date, d.breakfast, d.lunch, d.dinner, d.total, d.note])
       : [['No meal entries recorded for this member in this month']]),
     [],
-    ['=== 3. SHARED UTILITY & NON-MEAL BILLS (HOUSE-WIDE) ==='],
+    ['[3. SHARED UTILITY & NON-MEAL BILLS (HOUSE-WIDE)]'],
     ['Date', 'Bill Title', 'Category', 'Purchased By', 'Payment Source', 'Full House Amount'],
     ...(sharedBills.length > 0
       ? sharedBills.map((e) => [
@@ -190,7 +201,7 @@ export function buildMemberStatementCsv(payload: MemberStatementPayload): string
         ])
       : [['No shared non-meal bills in this month']]),
     [],
-    ['=== 4. MEMBER MONEY DEPOSITS / COLLECTIONS ==='],
+    ['[4. MEMBER MONEY DEPOSITS / COLLECTIONS]'],
     ['Date', 'Payment Method', 'Transaction Ref', 'Note', 'Status', 'Amount'],
     ...(memberCollections.length > 0
       ? memberCollections.map((c) => [
@@ -203,7 +214,7 @@ export function buildMemberStatementCsv(payload: MemberStatementPayload): string
         ])
       : [['No deposits recorded for this member in this month']]),
     [],
-    ['=== 5. MEMBER BAZAR & GROCERY PURCHASES ==='],
+    ['[5. MEMBER BAZAR & GROCERY PURCHASES]'],
     ['Date', 'Title', 'Category', 'Meal Eligible', 'Purchased By', 'Payment Source', 'Paid By', 'Method', 'Status', 'Amount'],
     ...(memberExpenses.length > 0
       ? memberExpenses.map((e) => [

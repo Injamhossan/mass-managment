@@ -26,7 +26,12 @@ const HUNDRED = new Money(100);
 
 function D(val: string | number | Decimal | null | undefined): Decimal {
   if (val === null || val === undefined || val === '') return ZERO;
-  return new Money(val);
+  try {
+    const parsed = new Money(val);
+    return parsed.isFinite() ? parsed : ZERO;
+  } catch {
+    return ZERO;
+  }
 }
 
 /**
@@ -205,11 +210,14 @@ export function calculateMonthlyAccounting(
     if (exp.payment_source === 'common_fund') {
       // Paid directly from house common fund — NEVER credited as personal contribution!
       commonFundExpenses = commonFundExpenses.plus(amt);
-    } else if (exp.payment_source === 'personal' && exp.paid_by_member_id) {
-      personalExpenses = personalExpenses.plus(amt);
-      const prev = personalPaidByMember.get(exp.paid_by_member_id) ?? ZERO;
-      personalPaidByMember.set(exp.paid_by_member_id, prev.plus(amt));
-      expenseParticipantIds.add(exp.paid_by_member_id);
+    } else if (exp.payment_source === 'personal') {
+      const payerId = exp.paid_by_member_id ?? exp.purchased_by_member_id;
+      if (payerId) {
+        personalExpenses = personalExpenses.plus(amt);
+        const prev = personalPaidByMember.get(payerId) ?? ZERO;
+        personalPaidByMember.set(payerId, prev.plus(amt));
+        expenseParticipantIds.add(payerId);
+      }
     }
   }
 

@@ -5,7 +5,8 @@ export function toDecimal(value: string | number | Decimal | null | undefined): 
     return new Decimal(0);
   }
   try {
-    return new Decimal(value);
+    const dec = new Decimal(value);
+    return dec.isFinite() ? dec : new Decimal(0);
   } catch {
     return new Decimal(0);
   }
@@ -16,17 +17,17 @@ export function formatCurrency(
   symbol = '৳',
   options?: { signed?: boolean; decimals?: number }
 ): string {
-  const dec = toDecimal(amount);
   const decimals = options?.decimals ?? 2;
-  const absFormatted = dec
+  const rounded = toDecimal(amount).toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP);
+  const absFormatted = rounded
     .abs()
     .toFixed(decimals)
     .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
-  if (dec.isNegative()) {
+  if (rounded.isNegative() && !rounded.isZero()) {
     return `-${symbol} ${absFormatted}`;
   }
-  if (options?.signed && dec.greaterThan(0)) {
+  if (options?.signed && rounded.greaterThan(0)) {
     return `+${symbol} ${absFormatted}`;
   }
   return `${symbol} ${absFormatted}`;

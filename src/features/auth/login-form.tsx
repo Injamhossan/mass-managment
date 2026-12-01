@@ -9,6 +9,7 @@ import { AlertCircle, LogIn } from 'lucide-react';
 import { toast } from 'sonner';
 import { loginSchema, type LoginInput } from '@/lib/validations/auth.schema';
 import { loginAction } from '@/actions/auth.actions';
+import { getSafeRedirectPath } from '@/lib/security/redirect';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,32 +21,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-
-const ALLOWED_REDIRECT_PREFIXES = [
-  '/dashboard',
-  '/meals',
-  '/expenses',
-  '/collections',
-  '/members',
-  '/accounting',
-  '/reports',
-  '/history',
-  '/settings',
-  '/onboarding',
-];
-
-function getSafeRedirectPath(nextPath?: string): string {
-  if (!nextPath) return '/dashboard';
-  // Prevent protocol-relative (//evil.com), backslash (/\evil.com), or control-char open redirects
-  if (!nextPath.startsWith('/') || nextPath.startsWith('//') || nextPath.includes('\\') || /[\r\n]/.test(nextPath)) {
-    return '/dashboard';
-  }
-  const pathnameOnly = nextPath.split('?')[0]?.split('#')[0] ?? '';
-  const isAllowed = ALLOWED_REDIRECT_PREFIXES.some(
-    (prefix) => pathnameOnly === prefix || pathnameOnly.startsWith(`${prefix}/`)
-  );
-  return isAllowed ? nextPath : '/dashboard';
-}
 
 export function LoginForm({ nextPath }: { nextPath?: string }) {
   const [isPending, startTransition] = useTransition();
