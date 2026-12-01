@@ -1,12 +1,12 @@
 'use client';
 
+import { Spinner } from '@/components/ui/spinner';
 import { useMemo, useState, useTransition } from 'react';
 import {
   Check,
   Clock,
   Info,
   Landmark,
-  Loader2,
   Pencil,
   Plus,
   Search,
@@ -353,54 +353,115 @@ export function CollectionManager({
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Member</TableHead>
-                <TableHead className="text-right">Approved Paid</TableHead>
-                <TableHead className="text-right">Pending</TableHead>
-                <TableHead className="text-right">Personal Bazar</TableHead>
-                <TableHead className="text-right">Allocated Cost</TableHead>
-                <TableHead className="text-right">Net Balance</TableHead>
-                <TableHead className="text-right">Payment Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {accounting.members.map((m) => (
-                <TableRow key={m.memberId}>
-                  <TableCell className="font-medium">{m.memberName}</TableCell>
-                  <TableCell className="text-right font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
-                    {formatCurrency(m.approvedContributions, sym)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-amber-600">
-                    {m.pendingContributionsNumber > 0
-                      ? formatCurrency(m.pendingContributions, sym)
-                      : '—'}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatCurrency(m.personalExpensesPaid, sym)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatCurrency(m.totalAllocatedCost, sym)}
-                  </TableCell>
-                  <TableCell
-                    className={`text-right font-bold tabular-nums ${
-                      m.netBalanceNumber > 0
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : m.netBalanceNumber < 0
-                          ? 'text-red-600 dark:text-red-400'
-                          : 'text-muted-foreground'
-                    }`}
-                  >
-                    {formatCurrency(m.netBalance, sym, { signed: true })}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <SettlementBadge status={m.settlementStatus} />
-                  </TableCell>
+          {/* Mobile Cards */}
+          <div className="divide-y divide-border md:hidden">
+            {accounting.members.map((m) => (
+              <div key={m.memberId} className="p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-semibold text-sm">{m.memberName}</p>
+                    <div className="mt-1">
+                      <SettlementBadge status={m.settlementStatus} />
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[11px] text-muted-foreground">Net Balance</p>
+                    <p
+                      className={`text-sm font-bold tabular-nums ${
+                        m.netBalanceNumber > 0
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : m.netBalanceNumber < 0
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-muted-foreground'
+                      }`}
+                    >
+                      {formatCurrency(m.netBalance, sym, { signed: true })}
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 rounded-lg bg-secondary/40 p-2.5 text-xs tabular-nums">
+                  <div>
+                    <p className="text-[10px] text-muted-foreground">Approved Paid</p>
+                    <p className="font-semibold text-emerald-700 dark:text-emerald-400">
+                      {formatCurrency(m.approvedContributions, sym)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-muted-foreground">Pending</p>
+                    <p className="font-medium text-amber-600">
+                      {m.pendingContributionsNumber > 0
+                        ? formatCurrency(m.pendingContributions, sym)
+                        : '—'}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-muted-foreground">Personal Bazar</p>
+                    <p className="font-medium">
+                      {formatCurrency(m.personalExpensesPaid, sym)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-muted-foreground">Allocated Cost</p>
+                    <p className="font-medium">
+                      {formatCurrency(m.totalAllocatedCost, sym)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Tablet & Desktop Table */}
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Member</TableHead>
+                  <TableHead className="text-right">Approved Paid</TableHead>
+                  <TableHead className="text-right">Pending</TableHead>
+                  <TableHead className="text-right">Personal Bazar</TableHead>
+                  <TableHead className="text-right">Allocated Cost</TableHead>
+                  <TableHead className="text-right">Net Balance</TableHead>
+                  <TableHead className="text-right">Payment Status</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {accounting.members.map((m) => (
+                  <TableRow key={m.memberId}>
+                    <TableCell className="font-medium">{m.memberName}</TableCell>
+                    <TableCell className="text-right font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                      {formatCurrency(m.approvedContributions, sym)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-amber-600">
+                      {m.pendingContributionsNumber > 0
+                        ? formatCurrency(m.pendingContributions, sym)
+                        : '—'}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatCurrency(m.personalExpensesPaid, sym)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatCurrency(m.totalAllocatedCost, sym)}
+                    </TableCell>
+                    <TableCell
+                      className={`text-right font-bold tabular-nums ${
+                        m.netBalanceNumber > 0
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : m.netBalanceNumber < 0
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-muted-foreground'
+                      }`}
+                    >
+                      {formatCurrency(m.netBalance, sym, { signed: true })}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <SettlementBadge status={m.settlementStatus} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
 
@@ -412,18 +473,18 @@ export function CollectionManager({
               <CardTitle>Collection History ({filteredCollections.length})</CardTitle>
               <CardDescription>All money deposits recorded in {period.label}</CardDescription>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2">
               <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search member or ref..."
-                  className="pl-8 w-[180px]"
+                  className="pl-8 w-full lg:w-[180px]"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
               <Select value={memberFilter} onValueChange={setMemberFilter}>
-                <SelectTrigger className="w-[145px]">
+                <SelectTrigger className="w-full lg:w-[145px]">
                   <SelectValue placeholder="Member" />
                 </SelectTrigger>
                 <SelectContent>
@@ -436,7 +497,7 @@ export function CollectionManager({
                 </SelectContent>
               </Select>
               <Select value={methodFilter} onValueChange={setMethodFilter}>
-                <SelectTrigger className="w-[140px]">
+                <SelectTrigger className="w-full lg:w-[140px]">
                   <SelectValue placeholder="Method" />
                 </SelectTrigger>
                 <SelectContent>
@@ -449,7 +510,7 @@ export function CollectionManager({
                 </SelectContent>
               </Select>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[125px]">
+                <SelectTrigger className="w-full lg:w-[125px]">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -463,7 +524,82 @@ export function CollectionManager({
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
+          {/* Mobile Collection History Cards */}
+          <div className="divide-y divide-border md:hidden">
+            {filteredCollections.length === 0 ? (
+              <p className="py-10 text-center text-sm text-muted-foreground">
+                No collections recorded yet.
+              </p>
+            ) : (
+              filteredCollections.map((col) => {
+                const canModify =
+                  !isClosed &&
+                  (ctx.isAdmin ||
+                    (col.recorded_by === ctx.userId && col.status === 'pending'));
+                return (
+                  <div key={col.id} className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm">{col.member_name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatDisplayDate(col.collection_date)}
+                        </p>
+                      </div>
+                      <p className="font-bold text-sm tabular-nums text-emerald-700 dark:text-emerald-400 shrink-0">
+                        {formatCurrency(col.amount, sym)}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <ApprovalBadge status={col.status} />
+                      <Badge variant="outline">
+                        {PAYMENT_METHOD_LABELS[col.payment_method]}
+                      </Badge>
+                      {col.transaction_ref && (
+                        <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px]">
+                          Ref: {col.transaction_ref}
+                        </code>
+                      )}
+                    </div>
+                    {col.note && (
+                      <p className="text-xs text-muted-foreground">{col.note}</p>
+                    )}
+                    {col.rejection_reason && (
+                      <p className="text-xs text-destructive">
+                        Rejected: {col.rejection_reason}
+                      </p>
+                    )}
+                    {canModify && (
+                      <div className="flex justify-end gap-1.5 pt-1">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 text-xs"
+                          onClick={() => openEditDialog(col)}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          Edit
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 text-xs text-destructive"
+                          disabled={isPending}
+                          onClick={() => handleDelete(col)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Tablet & Desktop Table */}
+          <div className="hidden md:block">
+            <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead>
@@ -552,6 +688,7 @@ export function CollectionManager({
               )}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
 
@@ -671,7 +808,7 @@ export function CollectionManager({
                 Cancel
               </Button>
               <Button type="submit" disabled={isPending}>
-                {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isPending && <Spinner className="h-4 w-4"/>}
                 {editing ? 'Save Changes' : ctx.isAdmin ? 'Record & Approve' : 'Submit Payment'}
               </Button>
             </DialogFooter>

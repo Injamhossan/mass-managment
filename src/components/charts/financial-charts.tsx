@@ -38,7 +38,7 @@ export function MonthlyExpenseChart({
   }
 
   return (
-    <div className="h-64 w-full">
+    <div className="h-56 sm:h-64 w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
           <defs>
@@ -114,7 +114,7 @@ export function MealConsumptionChart({ data }: { data: DailyMealPoint[] }) {
   }
 
   return (
-    <div className="h-64 w-full">
+    <div className="h-56 sm:h-64 w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
@@ -169,7 +169,7 @@ export function CollectionVsExpenseChart({
   ];
 
   return (
-    <div className="h-64 w-full">
+    <div className="h-56 sm:h-64 w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
@@ -221,7 +221,7 @@ export function CategoryBreakdownChart({
   }
 
   return (
-    <div className="h-60 w-full">
+    <div className="h-52 sm:h-60 w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie
@@ -277,7 +277,7 @@ export function PeriodTrendChart({
   }
 
   return (
-    <div className="h-64 w-full">
+    <div className="h-56 sm:h-64 w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />

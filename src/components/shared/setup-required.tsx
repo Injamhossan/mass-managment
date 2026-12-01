@@ -1,4 +1,5 @@
-import { Database, KeyRound, Terminal, UtensilsCrossed } from 'lucide-react';
+import { Database, KeyRound, Terminal } from 'lucide-react';
+import { BrandLogo } from '@/components/shared/brand-logo';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
@@ -7,8 +8,8 @@ export function SetupRequiredScreen() {
     <div className="min-h-screen bg-background flex items-center justify-center p-4 sm:p-8">
       <div className="w-full max-w-2xl space-y-6">
         <div className="text-center space-y-2">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
-            <UtensilsCrossed className="h-6 w-6" />
+          <div className="flex justify-center">
+            <BrandLogo size={52} className="shadow-sm" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight">
             MessMate – Connect Your Supabase Project

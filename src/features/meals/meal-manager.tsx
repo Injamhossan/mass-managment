@@ -1,5 +1,6 @@
 'use client';
 
+import { Spinner } from '@/components/ui/spinner';
 import { useMemo, useState, useTransition } from 'react';
 import { addDays, format, parseISO, startOfWeek, subDays } from 'date-fns';
 import {
@@ -7,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   History,
-  Loader2,
   Save,
   Trash2,
   Utensils,
@@ -303,38 +303,46 @@ export function MealManager({ ctx, dataset, defaultDate }: MealManagerProps) {
                   prevented by updating the existing slot.
                 </CardDescription>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => shiftDate(-1)}
-                  aria-label="Previous day"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <Input
-                  type="date"
-                  className="w-[155px]"
-                  min={period.start_date}
-                  max={period.end_date}
-                  value={selectedDate}
-                  onChange={(e) =>
-                    e.target.value &&
-                    setSelectedDate(clampDateToPeriod(e.target.value, period))
-                  }
-                />
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => shiftDate(1)}
-                  aria-label="Next day"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
+              <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
+                <div className="flex flex-1 sm:flex-none items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="shrink-0"
+                    onClick={() => shiftDate(-1)}
+                    aria-label="Previous day"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <Input
+                    type="date"
+                    className="w-full min-w-0 sm:w-[155px]"
+                    min={period.start_date}
+                    max={period.end_date}
+                    value={selectedDate}
+                    onChange={(e) =>
+                      e.target.value &&
+                      setSelectedDate(clampDateToPeriod(e.target.value, period))
+                    }
+                  />
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="shrink-0"
+                    onClick={() => shiftDate(1)}
+                    aria-label="Next day"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
                 {!isClosed && (
-                  <Button onClick={handleSaveDaily} disabled={isPending}>
+                  <Button
+                    onClick={handleSaveDaily}
+                    disabled={isPending}
+                    className="w-full sm:w-auto"
+                  >
                     {isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Spinner className="h-4 w-4"/>
                     ) : (
                       <Save className="h-4 w-4" />
                     )}
@@ -344,39 +352,41 @@ export function MealManager({ ctx, dataset, defaultDate }: MealManagerProps) {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Member</TableHead>
-                    <TableHead>Breakfast</TableHead>
-                    <TableHead>Lunch</TableHead>
-                    <TableHead>Dinner</TableHead>
-                    <TableHead className="text-right">Day Total</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {activeMembers.map((member) => {
-                    const row = getRowForMember(member.id);
-                    const canEditRow =
-                      !isClosed &&
-                      (ctx.isAdmin || member.id === ctx.currentMember.id);
-                    const daySum = Number(
-                      (row.breakfast + row.lunch + row.dinner).toFixed(1)
-                    );
-
-                    return (
-                      <TableRow key={member.id}>
-                        <TableCell className="font-medium whitespace-nowrap">
+              {/* Mobile Touch-Friendly Daily Meal Cards */}
+              <div className="divide-y divide-border md:hidden">
+                {activeMembers.map((member) => {
+                  const row = getRowForMember(member.id);
+                  const canEditRow =
+                    !isClosed &&
+                    (ctx.isAdmin || member.id === ctx.currentMember.id);
+                  const daySum = Number(
+                    (row.breakfast + row.lunch + row.dinner).toFixed(1)
+                  );
+                  return (
+                    <div key={member.id} className="p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="font-semibold text-sm truncate">
                           {member.display_name}
                           {member.id === ctx.currentMember.id && (
-                            <Badge variant="info" className="ml-2 text-[10px]">
+                            <Badge variant="info" className="ml-1.5 text-[10px]">
                               You
                             </Badge>
                           )}
-                        </TableCell>
+                        </div>
+                        <Badge variant="secondary" className="tabular-nums shrink-0">
+                          Total: {formatMeals(daySum)}
+                        </Badge>
+                      </div>
+                      <div className="space-y-2">
                         {(['breakfast', 'lunch', 'dinner'] as const).map((type) => (
-                          <TableCell key={type}>
-                            <div className="inline-flex rounded-lg border border-border bg-secondary/40 p-0.5">
+                          <div
+                            key={type}
+                            className="flex items-center justify-between gap-2"
+                          >
+                            <span className="text-xs font-medium capitalize text-muted-foreground w-16 shrink-0">
+                              {type}
+                            </span>
+                            <div className="grid grid-cols-5 flex-1 rounded-lg border border-border bg-secondary/40 p-0.5">
                               {MEAL_QUANTITIES.map((qty) => {
                                 const selected = row[type] === qty;
                                 return (
@@ -386,7 +396,7 @@ export function MealManager({ ctx, dataset, defaultDate }: MealManagerProps) {
                                     disabled={!canEditRow}
                                     onClick={() => setSlot(member.id, type, qty)}
                                     className={cn(
-                                      'min-w-[34px] rounded-md px-2 py-1 text-xs font-medium tabular-nums transition-colors cursor-pointer disabled:cursor-not-allowed',
+                                      'rounded-md py-1.5 text-xs font-medium tabular-nums transition-colors cursor-pointer disabled:cursor-not-allowed',
                                       selected
                                         ? 'bg-primary text-primary-foreground shadow-xs'
                                         : 'text-muted-foreground hover:text-foreground disabled:opacity-60'
@@ -397,16 +407,80 @@ export function MealManager({ ctx, dataset, defaultDate }: MealManagerProps) {
                                 );
                               })}
                             </div>
-                          </TableCell>
+                          </div>
                         ))}
-                        <TableCell className="text-right font-bold tabular-nums">
-                          {formatMeals(daySum)}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Tablet & Desktop Meal Grid */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Member</TableHead>
+                      <TableHead>Breakfast</TableHead>
+                      <TableHead>Lunch</TableHead>
+                      <TableHead>Dinner</TableHead>
+                      <TableHead className="text-right">Day Total</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {activeMembers.map((member) => {
+                      const row = getRowForMember(member.id);
+                      const canEditRow =
+                        !isClosed &&
+                        (ctx.isAdmin || member.id === ctx.currentMember.id);
+                      const daySum = Number(
+                        (row.breakfast + row.lunch + row.dinner).toFixed(1)
+                      );
+
+                      return (
+                        <TableRow key={member.id}>
+                          <TableCell className="font-medium whitespace-nowrap">
+                            {member.display_name}
+                            {member.id === ctx.currentMember.id && (
+                              <Badge variant="info" className="ml-2 text-[10px]">
+                                You
+                              </Badge>
+                            )}
+                          </TableCell>
+                          {(['breakfast', 'lunch', 'dinner'] as const).map((type) => (
+                            <TableCell key={type}>
+                              <div className="inline-flex rounded-lg border border-border bg-secondary/40 p-0.5">
+                                {MEAL_QUANTITIES.map((qty) => {
+                                  const selected = row[type] === qty;
+                                  return (
+                                    <button
+                                      key={qty}
+                                      type="button"
+                                      disabled={!canEditRow}
+                                      onClick={() => setSlot(member.id, type, qty)}
+                                      className={cn(
+                                        'min-w-[34px] rounded-md px-2 py-1 text-xs font-medium tabular-nums transition-colors cursor-pointer disabled:cursor-not-allowed',
+                                        selected
+                                          ? 'bg-primary text-primary-foreground shadow-xs'
+                                          : 'text-muted-foreground hover:text-foreground disabled:opacity-60'
+                                      )}
+                                    >
+                                      {qty}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </TableCell>
+                          ))}
+                          <TableCell className="text-right font-bold tabular-nums">
+                            {formatMeals(daySum)}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -500,50 +574,96 @@ export function MealManager({ ctx, dataset, defaultDate }: MealManagerProps) {
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Member</TableHead>
-                    <TableHead className="text-right">Breakfast</TableHead>
-                    <TableHead className="text-right">Lunch</TableHead>
-                    <TableHead className="text-right">Dinner</TableHead>
-                    <TableHead className="text-right">Total Meals</TableHead>
-                    <TableHead className="text-right">Share %</TableHead>
-                    <TableHead className="text-right">Meal Cost</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {accounting.members.map((m) => {
-                    const share =
-                      accounting.totalMeals > 0
-                        ? ((m.totalMeals / accounting.totalMeals) * 100).toFixed(1)
-                        : '0.0';
-                    return (
-                      <TableRow key={m.memberId}>
-                        <TableCell className="font-medium">{m.memberName}</TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatMeals(m.breakfastMeals)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatMeals(m.lunchMeals)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatMeals(m.dinnerMeals)}
-                        </TableCell>
-                        <TableCell className="text-right font-bold tabular-nums">
-                          {formatMeals(m.totalMeals)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums text-muted-foreground">
-                          {share}%
-                        </TableCell>
-                        <TableCell className="text-right font-semibold tabular-nums text-primary">
+              {/* Mobile Monthly Meal Cards */}
+              <div className="divide-y divide-border md:hidden">
+                {accounting.members.map((m) => {
+                  const share =
+                    accounting.totalMeals > 0
+                      ? ((m.totalMeals / accounting.totalMeals) * 100).toFixed(1)
+                      : '0.0';
+                  return (
+                    <div key={m.memberId} className="p-4 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-semibold text-sm">{m.memberName}</p>
+                          <p className="text-xs text-muted-foreground tabular-nums">
+                            {share}% of house meals
+                          </p>
+                        </div>
+                        <p className="text-sm font-bold tabular-nums text-primary">
                           {formatCurrency(m.mealCost, sym)}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5 rounded-lg bg-secondary/40 p-2 text-center text-xs tabular-nums">
+                        <div>
+                          <p className="text-[10px] text-muted-foreground">Brkfst</p>
+                          <p className="font-medium">{formatMeals(m.breakfastMeals)}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-muted-foreground">Lunch</p>
+                          <p className="font-medium">{formatMeals(m.lunchMeals)}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-muted-foreground">Dinner</p>
+                          <p className="font-medium">{formatMeals(m.dinnerMeals)}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-muted-foreground">Total</p>
+                          <p className="font-bold">{formatMeals(m.totalMeals)}</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Tablet & Desktop Table */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Member</TableHead>
+                      <TableHead className="text-right">Breakfast</TableHead>
+                      <TableHead className="text-right">Lunch</TableHead>
+                      <TableHead className="text-right">Dinner</TableHead>
+                      <TableHead className="text-right">Total Meals</TableHead>
+                      <TableHead className="text-right">Share %</TableHead>
+                      <TableHead className="text-right">Meal Cost</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {accounting.members.map((m) => {
+                      const share =
+                        accounting.totalMeals > 0
+                          ? ((m.totalMeals / accounting.totalMeals) * 100).toFixed(1)
+                          : '0.0';
+                      return (
+                        <TableRow key={m.memberId}>
+                          <TableCell className="font-medium">{m.memberName}</TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {formatMeals(m.breakfastMeals)}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {formatMeals(m.lunchMeals)}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {formatMeals(m.dinnerMeals)}
+                          </TableCell>
+                          <TableCell className="text-right font-bold tabular-nums">
+                            {formatMeals(m.totalMeals)}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums text-muted-foreground">
+                            {share}%
+                          </TableCell>
+                          <TableCell className="text-right font-semibold tabular-nums text-primary">
+                            {formatCurrency(m.mealCost, sym)}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -557,17 +677,17 @@ export function MealManager({ ctx, dataset, defaultDate }: MealManagerProps) {
                 Click any date to jump directly to editing that day&apos;s meal entries.
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-7 gap-2 text-center text-xs font-semibold text-muted-foreground mb-2">
+            <CardContent className="px-2 sm:px-5">
+              <div className="grid grid-cols-7 gap-1 sm:gap-2 text-center text-[11px] sm:text-xs font-semibold text-muted-foreground mb-1.5 sm:mb-2">
                 {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
                   <div key={d} className="py-1">
                     {d}
                   </div>
                 ))}
               </div>
-              <div className="grid grid-cols-7 gap-2">
+              <div className="grid grid-cols-7 gap-1 sm:gap-2">
                 {Array.from({ length: firstDayOffset }).map((_, i) => (
-                  <div key={`empty-${i}`} className="h-20 rounded-lg bg-secondary/20" />
+                  <div key={`empty-${i}`} className="h-14 sm:h-20 rounded-lg bg-secondary/20" />
                 ))}
                 {calendarDays.map((day) => {
                   const info = dailyTotalsMap.get(day);
@@ -581,27 +701,28 @@ export function MealManager({ ctx, dataset, defaultDate }: MealManagerProps) {
                         setActiveTab('daily');
                       }}
                       className={cn(
-                        'flex h-20 flex-col justify-between rounded-xl border p-2 text-left transition-colors cursor-pointer hover:border-primary',
+                        'flex h-14 sm:h-20 flex-col justify-between rounded-lg sm:rounded-xl border p-1 sm:p-2 text-left transition-colors cursor-pointer hover:border-primary min-w-0',
                         isSelected
                           ? 'border-primary bg-primary/5 ring-1 ring-primary'
                           : 'border-border bg-card'
                       )}
                     >
-                      <span className="text-xs font-semibold">
+                      <span className="text-[11px] sm:text-xs font-semibold leading-none">
                         {Number(day.slice(8, 10))}
                       </span>
                       {info ? (
-                        <div className="space-y-0.5">
-                          <p className="text-xs font-bold text-primary tabular-nums">
-                            {formatMeals(info.houseTotal)} meals
+                        <div className="space-y-0.5 min-w-0">
+                          <p className="text-[11px] sm:text-xs font-bold text-primary tabular-nums truncate">
+                            {formatMeals(info.houseTotal)}
+                            <span className="hidden sm:inline"> meals</span>
                           </p>
-                          <p className="text-[10px] text-muted-foreground tabular-nums">
+                          <p className="hidden sm:block text-[10px] text-muted-foreground tabular-nums">
                             You: {formatMeals(info.myTotal)}
                           </p>
                         </div>
                       ) : (
-                        <span className="text-[10px] text-muted-foreground/60">
-                          No logs
+                        <span className="text-[9px] sm:text-[10px] text-muted-foreground/60">
+                          —
                         </span>
                       )}
                     </button>
@@ -623,9 +744,9 @@ export function MealManager({ ctx, dataset, defaultDate }: MealManagerProps) {
                     Filter by member, meal category, or date range
                   </CardDescription>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2">
                   <Select value={filterMember} onValueChange={setFilterMember}>
-                    <SelectTrigger className="w-[155px]">
+                    <SelectTrigger className="w-full lg:w-[155px]">
                       <SelectValue placeholder="Member" />
                     </SelectTrigger>
                     <SelectContent>
@@ -638,7 +759,7 @@ export function MealManager({ ctx, dataset, defaultDate }: MealManagerProps) {
                     </SelectContent>
                   </Select>
                   <Select value={filterType} onValueChange={setFilterType}>
-                    <SelectTrigger className="w-[135px]">
+                    <SelectTrigger className="w-full lg:w-[135px]">
                       <SelectValue placeholder="Meal Type" />
                     </SelectTrigger>
                     <SelectContent>
@@ -650,13 +771,13 @@ export function MealManager({ ctx, dataset, defaultDate }: MealManagerProps) {
                   </Select>
                   <Input
                     type="date"
-                    className="w-[140px]"
+                    className="w-full lg:w-[140px]"
                     value={filterDateFrom}
                     onChange={(e) => setFilterDateFrom(e.target.value)}
                   />
                   <Input
                     type="date"
-                    className="w-[140px]"
+                    className="w-full lg:w-[140px]"
                     value={filterDateTo}
                     onChange={(e) => setFilterDateTo(e.target.value)}
                   />
@@ -664,70 +785,125 @@ export function MealManager({ ctx, dataset, defaultDate }: MealManagerProps) {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Member</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead className="text-right">Quantity</TableHead>
-                    <TableHead>Note</TableHead>
-                    {!isClosed && <TableHead className="text-right">Action</TableHead>}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredHistory.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={6}
-                        className="py-10 text-center text-muted-foreground"
+              {/* Mobile Meal History Cards */}
+              <div className="divide-y divide-border md:hidden">
+                {filteredHistory.length === 0 ? (
+                  <p className="py-10 text-center text-sm text-muted-foreground">
+                    No meal records match your filters.
+                  </p>
+                ) : (
+                  filteredHistory.map((entry) => {
+                    const canDelete =
+                      !isClosed &&
+                      (ctx.isAdmin || entry.member_id === ctx.currentMember.id);
+                    return (
+                      <div
+                        key={entry.id}
+                        className="flex items-center justify-between gap-3 p-4"
                       >
-                        No meal records match your filters.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    filteredHistory.map((entry) => {
-                      const canDelete =
-                        !isClosed &&
-                        (ctx.isAdmin || entry.member_id === ctx.currentMember.id);
-                      return (
-                        <TableRow key={entry.id}>
-                          <TableCell className="whitespace-nowrap">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="font-semibold text-sm truncate">
+                              {entry.member_name}
+                            </p>
+                            <Badge variant="secondary" className="capitalize">
+                              {entry.meal_type}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
                             {formatDisplayDate(entry.meal_date)}
-                          </TableCell>
-                          <TableCell className="font-medium">
-                            {entry.member_name}
-                          </TableCell>
-                          <TableCell className="capitalize">
-                            <Badge variant="secondary">{entry.meal_type}</Badge>
-                          </TableCell>
-                          <TableCell className="text-right font-bold tabular-nums">
+                            {entry.note ? ` • ${entry.note}` : ''}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-base font-bold tabular-nums">
                             {formatMeals(entry.quantity)}
-                          </TableCell>
-                          <TableCell className="text-xs text-muted-foreground max-w-[200px] truncate">
-                            {entry.note || '—'}
-                          </TableCell>
-                          {!isClosed && (
-                            <TableCell className="text-right">
-                              {canDelete && (
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  disabled={isPending}
-                                  onClick={() => handleDeleteEntry(entry.id)}
-                                  title="Delete meal entry"
-                                >
-                                  <Trash2 className="h-4 w-4 text-destructive" />
-                                </Button>
-                              )}
-                            </TableCell>
+                          </span>
+                          {canDelete && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              disabled={isPending}
+                              onClick={() => handleDeleteEntry(entry.id)}
+                              title="Delete meal entry"
+                            >
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
                           )}
-                        </TableRow>
-                      );
-                    })
-                  )}
-                </TableBody>
-              </Table>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Tablet & Desktop Table */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Member</TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead className="text-right">Quantity</TableHead>
+                      <TableHead>Note</TableHead>
+                      {!isClosed && <TableHead className="text-right">Action</TableHead>}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredHistory.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={6}
+                          className="py-10 text-center text-muted-foreground"
+                        >
+                          No meal records match your filters.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      filteredHistory.map((entry) => {
+                        const canDelete =
+                          !isClosed &&
+                          (ctx.isAdmin || entry.member_id === ctx.currentMember.id);
+                        return (
+                          <TableRow key={entry.id}>
+                            <TableCell className="whitespace-nowrap">
+                              {formatDisplayDate(entry.meal_date)}
+                            </TableCell>
+                            <TableCell className="font-medium">
+                              {entry.member_name}
+                            </TableCell>
+                            <TableCell className="capitalize">
+                              <Badge variant="secondary">{entry.meal_type}</Badge>
+                            </TableCell>
+                            <TableCell className="text-right font-bold tabular-nums">
+                              {formatMeals(entry.quantity)}
+                            </TableCell>
+                            <TableCell className="text-xs text-muted-foreground max-w-[200px] truncate">
+                              {entry.note || '—'}
+                            </TableCell>
+                            {!isClosed && (
+                              <TableCell className="text-right">
+                                {canDelete && (
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    disabled={isPending}
+                                    onClick={() => handleDeleteEntry(entry.id)}
+                                    title="Delete meal entry"
+                                  >
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                  </Button>
+                                )}
+                              </TableCell>
+                            )}
+                          </TableRow>
+                        );
+                      })
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

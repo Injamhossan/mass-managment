@@ -6,7 +6,7 @@ import {
   requireAuthHouseContext,
 } from '@/lib/data/queries';
 import { AccountingWorkspace } from '@/features/accounting/accounting-workspace';
-import { Skeleton } from '@/components/ui/skeleton';
+import { PageLoader } from '@/components/shared/page-loader';
 
 export const metadata: Metadata = {
   title: 'Automatic Accounting',
@@ -35,12 +35,7 @@ export default function AccountingPage({
 }) {
   return (
     <Suspense
-      fallback={
-        <div className="space-y-4">
-          <Skeleton className="h-10 w-64" />
-          <Skeleton className="h-96 w-full rounded-xl" />
-        </div>
-      }
+      fallback={<PageLoader />}
     >
       <AccountingContent searchParams={searchParams} />
     </Suspense>

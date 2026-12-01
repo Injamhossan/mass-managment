@@ -36,22 +36,27 @@ export function StatCard({
   className,
 }: StatCardProps) {
   return (
-    <Card className={cn('p-5 flex flex-col justify-between gap-3', className)}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+    <Card className={cn('p-4 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0', className)}>
+      <div className="flex items-start justify-between gap-2.5">
+        <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-muted-foreground leading-snug">
           {title}
         </p>
         <div
           className={cn(
-            'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+            'flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg',
             TONE_STYLES[tone]
           )}
         >
           {icon}
         </div>
       </div>
-      <div className="space-y-1">
-        <p className={cn('text-2xl font-bold tracking-tight tabular-nums', VALUE_TONES[tone])}>
+      <div className="space-y-1 min-w-0">
+        <p
+          className={cn(
+            'text-xl sm:text-2xl font-bold tracking-tight tabular-nums break-words',
+            VALUE_TONES[tone]
+          )}
+        >
           {value}
         </p>
         {subtitle && (

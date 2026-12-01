@@ -405,79 +405,146 @@ export function DashboardView({ ctx, dataset }: DashboardViewProps) {
           </Button>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Member</TableHead>
-                <TableHead className="text-right">Meals</TableHead>
-                <TableHead className="text-right">Meal Cost</TableHead>
-                <TableHead className="text-right">Shared Cost</TableHead>
-                <TableHead className="text-right">Total Cost</TableHead>
-                <TableHead className="text-right">Contributed</TableHead>
-                <TableHead className="text-right">Personal Paid</TableHead>
-                <TableHead className="text-right">Net Balance</TableHead>
-                <TableHead className="text-right">Status</TableHead>
-                <TableHead className="text-right">A-Z CSV</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {accounting.members.map((m) => (
-                <TableRow key={m.memberId}>
-                  <TableCell className="font-medium">
-                    {m.memberName}
-                    {m.memberId === ctx.currentMember.id && (
-                      <Badge variant="info" className="ml-2 text-[10px]">
-                        You
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatMeals(m.totalMeals)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatCurrency(m.mealCost, sym)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatCurrency(m.sharedCost, sym)}
-                  </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
-                    {formatCurrency(m.totalAllocatedCost, sym)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatCurrency(m.approvedContributions, sym)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatCurrency(m.personalExpensesPaid, sym)}
-                  </TableCell>
-                  <TableCell
-                    className={`text-right font-bold tabular-nums ${
-                      m.netBalanceNumber > 0
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : m.netBalanceNumber < 0
-                          ? 'text-red-600 dark:text-red-400'
-                          : 'text-muted-foreground'
-                    }`}
-                  >
-                    {formatCurrency(m.netBalance, sym, { signed: true })}
-                  </TableCell>
-                  <TableCell className="text-right">
+          {/* Mobile Card List */}
+          <div className="divide-y divide-border md:hidden">
+            {accounting.members.map((m) => (
+              <div key={m.memberId} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm truncate">
+                      {m.memberName}
+                      {m.memberId === ctx.currentMember.id && (
+                        <Badge variant="info" className="ml-1.5 text-[10px]">
+                          You
+                        </Badge>
+                      )}
+                    </p>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {formatMeals(m.totalMeals)} meals
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0 space-y-1">
+                    <p
+                      className={`text-sm font-bold tabular-nums ${
+                        m.netBalanceNumber > 0
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : m.netBalanceNumber < 0
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-muted-foreground'
+                      }`}
+                    >
+                      {formatCurrency(m.netBalance, sym, { signed: true })}
+                    </p>
                     <SettlementBadge status={m.settlementStatus} />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button asChild size="sm" variant="ghost">
-                      <a
-                        href={`/api/reports/export?periodId=${period.id}&type=member&memberId=${m.memberId}`}
-                        title={`Download A-Z CSV for ${m.memberName}`}
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        CSV
-                      </a>
-                    </Button>
-                  </TableCell>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 rounded-lg bg-secondary/40 p-2.5 text-xs">
+                  <div>
+                    <span className="text-muted-foreground block">Meal + Shared</span>
+                    <span className="font-medium tabular-nums">
+                      {formatCurrency(m.totalAllocatedCost, sym)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block">Deposit + Personal</span>
+                    <span className="font-medium tabular-nums">
+                      {formatCurrency(
+                        m.approvedContributionsNumber + m.personalExpensesPaidNumber,
+                        sym
+                      )}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <Button asChild size="sm" variant="outline" className="h-8 text-xs">
+                    <a
+                      href={`/api/reports/export?periodId=${period.id}&type=member&memberId=${m.memberId}`}
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Download A-Z CSV
+                    </a>
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Tablet & Desktop Table */}
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Member</TableHead>
+                  <TableHead className="text-right">Meals</TableHead>
+                  <TableHead className="text-right">Meal Cost</TableHead>
+                  <TableHead className="text-right">Shared Cost</TableHead>
+                  <TableHead className="text-right">Total Cost</TableHead>
+                  <TableHead className="text-right">Contributed</TableHead>
+                  <TableHead className="text-right">Personal Paid</TableHead>
+                  <TableHead className="text-right">Net Balance</TableHead>
+                  <TableHead className="text-right">Status</TableHead>
+                  <TableHead className="text-right">A-Z CSV</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {accounting.members.map((m) => (
+                  <TableRow key={m.memberId}>
+                    <TableCell className="font-medium">
+                      {m.memberName}
+                      {m.memberId === ctx.currentMember.id && (
+                        <Badge variant="info" className="ml-2 text-[10px]">
+                          You
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatMeals(m.totalMeals)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatCurrency(m.mealCost, sym)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatCurrency(m.sharedCost, sym)}
+                    </TableCell>
+                    <TableCell className="text-right font-medium tabular-nums">
+                      {formatCurrency(m.totalAllocatedCost, sym)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatCurrency(m.approvedContributions, sym)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatCurrency(m.personalExpensesPaid, sym)}
+                    </TableCell>
+                    <TableCell
+                      className={`text-right font-bold tabular-nums ${
+                        m.netBalanceNumber > 0
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : m.netBalanceNumber < 0
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-muted-foreground'
+                      }`}
+                    >
+                      {formatCurrency(m.netBalance, sym, { signed: true })}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <SettlementBadge status={m.settlementStatus} />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button asChild size="sm" variant="ghost">
+                        <a
+                          href={`/api/reports/export?periodId=${period.id}&type=member&memberId=${m.memberId}`}
+                          title={`Download A-Z CSV for ${m.memberName}`}
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          CSV
+                        </a>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
 
@@ -509,9 +576,9 @@ export function DashboardView({ ctx, dataset }: DashboardViewProps) {
               {recentTransactions.map((tx) => (
                 <div
                   key={tx.id}
-                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-start sm:items-center gap-3 min-w-0">
                     <div
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
                         tx.type === 'collection'
@@ -525,14 +592,14 @@ export function DashboardView({ ctx, dataset }: DashboardViewProps) {
                         <ArrowUpRight className="h-4 w-4" />
                       )}
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium truncate">{tx.title}</p>
-                      <p className="text-xs text-muted-foreground truncate">
+                      <p className="text-xs text-muted-foreground line-clamp-2 sm:truncate">
                         {formatDisplayDate(tx.date)} • {tx.subtitle}
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-3 pl-12 sm:pl-0 shrink-0">
                     <ApprovalBadge status={tx.status} />
                     <span
                       className={`text-sm font-semibold tabular-nums ${

@@ -1,8 +1,10 @@
 'use client';
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Building2, KeyRound, Loader2, LogOut, UtensilsCrossed } from 'lucide-react';
+import { Building2, KeyRound, LogOut } from 'lucide-react';
+import { BrandLogo } from '@/components/shared/brand-logo';
 import { toast } from 'sonner';
 import { createHouseAction, joinHouseAction } from '@/actions/house.actions';
 import { logoutAction } from '@/actions/auth.actions';
@@ -82,9 +84,7 @@ export function OnboardingView({ userEmail }: { userEmail: string }) {
       <div className="w-full max-w-xl space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <UtensilsCrossed className="h-5 w-5" />
-            </div>
+            <BrandLogo size={40} />
             <div>
               <h1 className="text-lg font-bold tracking-tight">MessMate</h1>
               <p className="text-xs text-muted-foreground">{userEmail}</p>
@@ -99,12 +99,12 @@ export function OnboardingView({ userEmail }: { userEmail: string }) {
         </div>
 
         <Tabs defaultValue="create" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="create">
+          <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 h-auto">
+            <TabsTrigger value="create" className="py-2">
               <Building2 className="h-4 w-4" />
               Create New House (Admin)
             </TabsTrigger>
-            <TabsTrigger value="join">
+            <TabsTrigger value="join" className="py-2">
               <KeyRound className="h-4 w-4" />
               Join Existing House
             </TabsTrigger>
@@ -180,7 +180,7 @@ export function OnboardingView({ userEmail }: { userEmail: string }) {
                   </div>
 
                   <Button type="submit" className="w-full" disabled={isPending}>
-                    {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {isPending && <Spinner className="h-4 w-4"/>}
                     Create House & Enter Dashboard
                   </Button>
                 </CardContent>
@@ -212,7 +212,7 @@ export function OnboardingView({ userEmail }: { userEmail: string }) {
                   </div>
 
                   <Button type="submit" className="w-full" disabled={isPending}>
-                    {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {isPending && <Spinner className="h-4 w-4"/>}
                     Join House
                   </Button>
                 </CardContent>

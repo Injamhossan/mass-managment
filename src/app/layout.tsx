@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Toaster } from 'sonner';
+import { AppToaster } from '@/components/ui/sonner';
 import { ThemeProvider } from '@/providers/theme-provider';
 import { QueryProvider } from '@/providers/query-provider';
 import './globals.css';
@@ -24,7 +24,7 @@ export default function RootLayout({
         <ThemeProvider>
           <QueryProvider>
             {children}
-            <Toaster position="top-right" richColors closeButton />
+            <AppToaster />
           </QueryProvider>
         </ThemeProvider>
       </body>

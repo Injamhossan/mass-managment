@@ -1,10 +1,11 @@
 'use client';
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import { AlertCircle, Loader2, LogIn } from 'lucide-react';
+import { AlertCircle, LogIn } from 'lucide-react';
 import { toast } from 'sonner';
 import { loginSchema, type LoginInput } from '@/lib/validations/auth.schema';
 import { loginAction } from '@/actions/auth.actions';
@@ -134,7 +135,7 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
 
           <Button type="submit" className="w-full" disabled={isPending}>
             {isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Spinner className="h-4 w-4"/>
             ) : (
               <LogIn className="h-4 w-4" />
             )}

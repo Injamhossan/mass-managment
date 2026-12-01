@@ -7,7 +7,7 @@ import {
   requireAuthHouseContext,
 } from '@/lib/data/queries';
 import { SettingsView } from '@/features/settings/settings-view';
-import { Skeleton } from '@/components/ui/skeleton';
+import { PageLoader } from '@/components/shared/page-loader';
 
 export const metadata: Metadata = {
   title: 'Settings & Audit Logs',
@@ -40,12 +40,7 @@ async function SettingsContent() {
 export default function SettingsPage() {
   return (
     <Suspense
-      fallback={
-        <div className="space-y-4">
-          <Skeleton className="h-10 w-64" />
-          <Skeleton className="h-96 w-full rounded-xl" />
-        </div>
-      }
+      fallback={<PageLoader />}
     >
       <SettingsContent />
     </Suspense>

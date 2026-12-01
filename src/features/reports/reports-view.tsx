@@ -305,7 +305,60 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
               </Button>
             </CardHeader>
             <CardContent className="p-0">
-              <Table>
+              {/* Mobile Settlement Cards */}
+              <div className="divide-y divide-border md:hidden">
+                {accounting.members.map((m) => (
+                  <div key={m.memberId} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-sm">{m.memberName}</p>
+                        <p className="text-xs text-muted-foreground tabular-nums">
+                          {formatMeals(m.totalMeals)} meals • Total Cost{' '}
+                          {formatCurrency(m.totalAllocatedCost, sym)}
+                        </p>
+                      </div>
+                      <div className="text-right space-y-1">
+                        <p
+                          className={`text-sm font-bold tabular-nums ${
+                            m.netBalanceNumber > 0
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : m.netBalanceNumber < 0
+                                ? 'text-red-600 dark:text-red-400'
+                                : ''
+                          }`}
+                        >
+                          {formatCurrency(m.netBalance, sym, { signed: true })}
+                        </p>
+                        <SettlementBadge status={m.settlementStatus} />
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-end gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 text-xs"
+                        onClick={() => handleDownloadMemberPdf(m)}
+                      >
+                        <Receipt className="h-3.5 w-3.5" />
+                        PDF Receipt
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 text-xs"
+                        onClick={() => handleDownloadMemberCsv(m)}
+                      >
+                        <FileSpreadsheet className="h-3.5 w-3.5" />
+                        A-Z CSV
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Tablet & Desktop Table */}
+              <div className="hidden md:block">
+                <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Member</TableHead>
@@ -382,6 +435,7 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
                   ))}
                 </TableBody>
               </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -397,12 +451,12 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
                   personal bazar & final balance) with 1-click PDF Receipt & CSV download
                 </CardDescription>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
                 <Select
                   value={selectedMemberAccounting?.memberId ?? ''}
                   onValueChange={setSelectedMemberId}
                 >
-                  <SelectTrigger className="w-[200px]">
+                  <SelectTrigger className="w-full sm:w-[200px]">
                     <SelectValue placeholder="Choose member" />
                   </SelectTrigger>
                   <SelectContent>
@@ -711,7 +765,7 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
         {/* 3. Meal Report */}
         <TabsContent value="meals">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle>Meal Consumption Report</CardTitle>
                 <CardDescription>
@@ -723,40 +777,75 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
               </Button>
             </CardHeader>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Member</TableHead>
-                    <TableHead className="text-right">Breakfast</TableHead>
-                    <TableHead className="text-right">Lunch</TableHead>
-                    <TableHead className="text-right">Dinner</TableHead>
-                    <TableHead className="text-right">Total Meals</TableHead>
-                    <TableHead className="text-right">Meal Cost</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {accounting.members.map((m) => (
-                    <TableRow key={m.memberId}>
-                      <TableCell className="font-medium">{m.memberName}</TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatMeals(m.breakfastMeals)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatMeals(m.lunchMeals)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatMeals(m.dinnerMeals)}
-                      </TableCell>
-                      <TableCell className="text-right font-bold tabular-nums">
-                        {formatMeals(m.totalMeals)}
-                      </TableCell>
-                      <TableCell className="text-right font-semibold tabular-nums">
+              {/* Mobile Meal Report Cards */}
+              <div className="divide-y divide-border md:hidden">
+                {accounting.members.map((m) => (
+                  <div key={m.memberId} className="p-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-semibold text-sm">{m.memberName}</p>
+                      <p className="text-sm font-bold tabular-nums text-primary">
                         {formatCurrency(m.mealCost, sym)}
-                      </TableCell>
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5 rounded-lg bg-secondary/40 p-2 text-center text-xs tabular-nums">
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">Brkfst</p>
+                        <p className="font-medium">{formatMeals(m.breakfastMeals)}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">Lunch</p>
+                        <p className="font-medium">{formatMeals(m.lunchMeals)}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">Dinner</p>
+                        <p className="font-medium">{formatMeals(m.dinnerMeals)}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">Total</p>
+                        <p className="font-bold">{formatMeals(m.totalMeals)}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Tablet & Desktop Table */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Member</TableHead>
+                      <TableHead className="text-right">Breakfast</TableHead>
+                      <TableHead className="text-right">Lunch</TableHead>
+                      <TableHead className="text-right">Dinner</TableHead>
+                      <TableHead className="text-right">Total Meals</TableHead>
+                      <TableHead className="text-right">Meal Cost</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {accounting.members.map((m) => (
+                      <TableRow key={m.memberId}>
+                        <TableCell className="font-medium">{m.memberName}</TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {formatMeals(m.breakfastMeals)}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {formatMeals(m.lunchMeals)}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {formatMeals(m.dinnerMeals)}
+                        </TableCell>
+                        <TableCell className="text-right font-bold tabular-nums">
+                          {formatMeals(m.totalMeals)}
+                        </TableCell>
+                        <TableCell className="text-right font-semibold tabular-nums">
+                          {formatCurrency(m.mealCost, sym)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -764,7 +853,7 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
         {/* 4. Grocery & Expense Report */}
         <TabsContent value="expenses">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle>Grocery & Expense Category Report</CardTitle>
                 <CardDescription>
@@ -776,55 +865,94 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
               </Button>
             </CardHeader>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Allocation</TableHead>
-                    <TableHead className="text-right">Entries</TableHead>
-                    <TableHead className="text-right">Share %</TableHead>
-                    <TableHead className="text-right">Total Amount</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {categorySummary.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={5}
-                        className="py-8 text-center text-muted-foreground"
-                      >
-                        No approved expenses in this period.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    categorySummary.map((c) => (
-                      <TableRow key={c.categoryId}>
-                        <TableCell className="font-medium flex items-center gap-2">
+              {/* Mobile Expense Category Cards */}
+              <div className="divide-y divide-border md:hidden">
+                {categorySummary.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">
+                    No approved expenses in this period.
+                  </p>
+                ) : (
+                  categorySummary.map((c) => (
+                    <div key={c.categoryId} className="p-4 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
                           <span
-                            className="h-2.5 w-2.5 rounded-full"
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
                             style={{ backgroundColor: c.color }}
                           />
-                          {c.categoryName}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={c.isMealRelated ? 'info' : 'secondary'}>
-                            {c.isMealRelated ? 'Meal-Eligible' : 'Shared Utility'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {c.count}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {c.percentage}%
-                        </TableCell>
-                        <TableCell className="text-right font-semibold tabular-nums">
+                          <p className="font-semibold text-sm truncate">
+                            {c.categoryName}
+                          </p>
+                        </div>
+                        <p className="text-sm font-bold tabular-nums shrink-0">
                           {formatCurrency(c.formattedAmount, sym)}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Badge variant={c.isMealRelated ? 'info' : 'secondary'}>
+                          {c.isMealRelated ? 'Meal-Eligible' : 'Shared Utility'}
+                        </Badge>
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                          {c.count} {c.count === 1 ? 'entry' : 'entries'} • {c.percentage}%
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Tablet & Desktop Table */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Category</TableHead>
+                      <TableHead>Allocation</TableHead>
+                      <TableHead className="text-right">Entries</TableHead>
+                      <TableHead className="text-right">Share %</TableHead>
+                      <TableHead className="text-right">Total Amount</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {categorySummary.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={5}
+                          className="py-8 text-center text-muted-foreground"
+                        >
+                          No approved expenses in this period.
                         </TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+                    ) : (
+                      categorySummary.map((c) => (
+                        <TableRow key={c.categoryId}>
+                          <TableCell className="font-medium flex items-center gap-2">
+                            <span
+                              className="h-2.5 w-2.5 rounded-full"
+                              style={{ backgroundColor: c.color }}
+                            />
+                            {c.categoryName}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={c.isMealRelated ? 'info' : 'secondary'}>
+                              {c.isMealRelated ? 'Meal-Eligible' : 'Shared Utility'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {c.count}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {c.percentage}%
+                          </TableCell>
+                          <TableCell className="text-right font-semibold tabular-nums">
+                            {formatCurrency(c.formattedAmount, sym)}
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -832,7 +960,7 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
         {/* 5. Collection Report */}
         <TabsContent value="collections">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle>Money Collection Report</CardTitle>
                 <CardDescription>
@@ -845,51 +973,90 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
               </Button>
             </CardHeader>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Member</TableHead>
-                    <TableHead>Method</TableHead>
-                    <TableHead>Ref</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {collections.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={6}
-                        className="py-8 text-center text-muted-foreground"
-                      >
-                        No collection records in this period.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    collections.map((c) => (
-                      <TableRow key={c.id}>
-                        <TableCell className="text-xs">
-                          {formatDisplayDate(c.collection_date)}
-                        </TableCell>
-                        <TableCell className="font-medium">{c.member_name}</TableCell>
-                        <TableCell>
-                          {PAYMENT_METHOD_LABELS[c.payment_method]}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs">
-                          {c.transaction_ref || '—'}
-                        </TableCell>
-                        <TableCell>
-                          <ApprovalBadge status={c.status} />
-                        </TableCell>
-                        <TableCell className="text-right font-semibold tabular-nums">
+              {/* Mobile Collection Report Cards */}
+              <div className="divide-y divide-border md:hidden">
+                {collections.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">
+                    No collection records in this period.
+                  </p>
+                ) : (
+                  collections.map((c) => (
+                    <div key={c.id} className="p-4 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm truncate">
+                            {c.member_name}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {formatDisplayDate(c.collection_date)} •{' '}
+                            {PAYMENT_METHOD_LABELS[c.payment_method]}
+                          </p>
+                        </div>
+                        <p className="text-sm font-bold tabular-nums shrink-0 text-emerald-700 dark:text-emerald-400">
                           {formatCurrency(c.amount, sym)}
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <ApprovalBadge status={c.status} />
+                        {c.transaction_ref && (
+                          <span className="font-mono text-[11px] text-muted-foreground truncate">
+                            Ref: {c.transaction_ref}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Tablet & Desktop Table */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Member</TableHead>
+                      <TableHead>Method</TableHead>
+                      <TableHead>Ref</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {collections.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={6}
+                          className="py-8 text-center text-muted-foreground"
+                        >
+                          No collection records in this period.
                         </TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+                    ) : (
+                      collections.map((c) => (
+                        <TableRow key={c.id}>
+                          <TableCell className="text-xs">
+                            {formatDisplayDate(c.collection_date)}
+                          </TableCell>
+                          <TableCell className="font-medium">{c.member_name}</TableCell>
+                          <TableCell>
+                            {PAYMENT_METHOD_LABELS[c.payment_method]}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs">
+                            {c.transaction_ref || '—'}
+                          </TableCell>
+                          <TableCell>
+                            <ApprovalBadge status={c.status} />
+                          </TableCell>
+                          <TableCell className="text-right font-semibold tabular-nums">
+                            {formatCurrency(c.amount, sym)}
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

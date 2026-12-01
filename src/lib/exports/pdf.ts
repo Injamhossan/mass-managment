@@ -1,7 +1,6 @@
 'use client';
 
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import type jsPDF from 'jspdf';
 import type {
   MemberAccountingRow,
   MonthlyAccountingSummary,
@@ -24,6 +23,15 @@ import { PAYMENT_METHOD_LABELS } from '@/lib/utils';
 
 type JsPdfWithAutoTable = jsPDF & { lastAutoTable?: { finalY: number } };
 
+/** jsPDF + autotable are ~300KB: load only when a PDF is actually requested. */
+async function loadPdfLibs() {
+  const [{ default: JsPdf }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
+  return { JsPdf, autoTable };
+}
+
 function getPdfCurrencyLabel(house: HouseRow): string {
   // Built-in PDF Helvetica font only supports ASCII/Latin-1, so fall back to ISO code (e.g. BDT) for Unicode symbols like ৳
   return /^[\x20-\x7E]+$/.test(house.currency_symbol)
@@ -40,10 +48,11 @@ export interface PdfReportPayload {
   collections: CollectionWithRelations[];
 }
 
-export function downloadMonthlyReportPdf(payload: PdfReportPayload): void {
+export async function downloadMonthlyReportPdf(payload: PdfReportPayload): Promise<void> {
+  const { JsPdf, autoTable } = await loadPdfLibs();
   const { house, period, accounting, categorySummary, expenses, collections } = payload;
   const sym = getPdfCurrencyLabel(house);
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+  const doc = new JsPdf({ orientation: 'portrait', unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
 
   // Header Banner
@@ -275,7 +284,8 @@ export interface MemberReceiptPdfPayload {
  * 6. Member Bazar & Grocery Purchases (Personal Credit vs Common Fund)
  * 7. Verification Footer & Sign-Off Block
  */
-export function downloadMemberReceiptPdf(payload: MemberReceiptPdfPayload): void {
+export async function downloadMemberReceiptPdf(payload: MemberReceiptPdfPayload): Promise<void> {
+  const { JsPdf, autoTable } = await loadPdfLibs();
   const {
     house,
     period,
@@ -288,7 +298,7 @@ export function downloadMemberReceiptPdf(payload: MemberReceiptPdfPayload): void
   } = payload;
 
   const sym = getPdfCurrencyLabel(house);
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+  const doc = new JsPdf({ orientation: 'portrait', unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
 

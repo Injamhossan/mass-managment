@@ -51,11 +51,16 @@ export const getAuthHouseContext = cache(async (): Promise<AuthHouseContext | nu
 
   const supabase = await createClient();
 
-  const { data: profileData } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', user.id)
-    .maybeSingle();
+  // Profile + memberships are independent: fetch them in parallel (1 round trip, not 2)
+  const [{ data: profileData }, { data: memberships }] = await Promise.all([
+    supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+    supabase
+      .from('house_members')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('status', { ascending: true }) // 'active' before 'inactive'
+      .order('created_at', { ascending: true }),
+  ]);
 
   const profile: ProfileRow = profileData ?? {
     id: user.id,
@@ -70,49 +75,41 @@ export const getAuthHouseContext = cache(async (): Promise<AuthHouseContext | nu
     updated_at: user.created_at,
   };
 
-  // Find user's membership (prefer active admin or active member)
-  const { data: memberships } = await supabase
-    .from('house_members')
-    .select('*')
-    .eq('user_id', user.id)
-    .order('status', { ascending: true }) // 'active' before 'inactive'
-    .order('created_at', { ascending: true });
-
   const currentMember = memberships?.[0];
   if (!currentMember) return null;
-
-  const { data: houseData } = await supabase
-    .from('houses')
-    .select(
-      'id, name, address, currency_code, currency_symbol, shared_expense_policy, created_by, created_at, updated_at'
-    )
-    .eq('id', currentMember.house_id)
-    .single();
-
-  if (!houseData) return null;
 
   const isAdmin =
     currentMember.role === 'admin' && currentMember.status === 'active';
 
-  // Only House Admins ever fetch invite_code (protected both by PostgreSQL column privilege + RPC)
-  let inviteCode = '';
-  if (isAdmin) {
-    const { data: rpcCode, error: rpcErr } = await supabase.rpc(
-      'get_house_invite_code',
-      { p_house_id: houseData.id }
-    );
-    if (!rpcErr && typeof rpcCode === 'string') {
-      inviteCode = rpcCode;
-    } else {
-      // Graceful fallback if migration 005 has not been applied yet on the database
-      const { data: fallback } = await supabase
-        .from('houses')
-        .select('invite_code')
-        .eq('id', houseData.id)
-        .maybeSingle();
-      inviteCode = fallback?.invite_code ?? '';
-    }
-  }
+  // House row + (admin-only) invite code are independent: fetch in parallel.
+  // invite_code is protected by a PostgreSQL column privilege + admin-only RPC.
+  const [{ data: houseData }, inviteCode] = await Promise.all([
+    supabase
+      .from('houses')
+      .select(
+        'id, name, address, currency_code, currency_symbol, shared_expense_policy, created_by, created_at, updated_at'
+      )
+      .eq('id', currentMember.house_id)
+      .single(),
+    isAdmin
+      ? (async () => {
+          const { data: rpcCode, error: rpcErr } = await supabase.rpc(
+            'get_house_invite_code',
+            { p_house_id: currentMember.house_id }
+          );
+          if (!rpcErr && typeof rpcCode === 'string') return rpcCode;
+          // Graceful fallback if migration 005 has not been applied yet
+          const { data: fallback } = await supabase
+            .from('houses')
+            .select('invite_code')
+            .eq('id', currentMember.house_id)
+            .maybeSingle();
+          return fallback?.invite_code ?? '';
+        })()
+      : Promise.resolve(''),
+  ]);
+
+  if (!houseData) return null;
 
   const safeHouse: HouseRow = {
     ...houseData,
@@ -142,31 +139,47 @@ export async function requireAuthHouseContext(): Promise<AuthHouseContext> {
   return ctx;
 }
 
-export async function getHousePeriodsAndSelected(
-  houseId: string,
-  requestedPeriodId?: string | null
-): Promise<{
+type HousePeriods = {
   periods: MonthlyPeriodRow[];
   selectedPeriod: MonthlyPeriodRow;
   previousPeriod: MonthlyPeriodRow | null;
-}> {
+};
+
+async function fetchHousePeriods(
+  houseId: string,
+  requestedPeriodId: string | null
+): Promise<HousePeriods> {
   const supabase = await createClient();
 
-  // Automatically create the current calendar month period if a new month has started
-  await supabase.rpc('ensure_current_monthly_period', { p_house_id: houseId });
+  const loadPeriods = () =>
+    supabase
+      .from('monthly_periods')
+      .select('*')
+      .eq('house_id', houseId)
+      .order('year', { ascending: false })
+      .order('month', { ascending: false });
 
-  const { data: periodsData, error } = await supabase
-    .from('monthly_periods')
-    .select('*')
-    .eq('house_id', houseId)
-    .order('year', { ascending: false })
-    .order('month', { ascending: false });
+  const cookieStorePromise = cookies();
+  let { data: periodsData, error } = await loadPeriods();
+
+  // Only create the current-month period when a new calendar month has started
+  // (saves an RPC round trip on almost every navigation).
+  const now = new Date();
+  const latest = periodsData?.[0];
+  const isCurrentMonthPresent =
+    !!latest &&
+    (latest.year > now.getFullYear() ||
+      (latest.year === now.getFullYear() && latest.month >= now.getMonth() + 1));
+  if (!error && !isCurrentMonthPresent) {
+    await supabase.rpc('ensure_current_monthly_period', { p_house_id: houseId });
+    ({ data: periodsData, error } = await loadPeriods());
+  }
 
   if (error || !periodsData || periodsData.length === 0) {
     throw new Error(error?.message || 'No monthly accounting periods found for this house.');
   }
 
-  const cookieStore = await cookies();
+  const cookieStore = await cookieStorePromise;
   const cookiePeriodId = cookieStore.get(PERIOD_COOKIE_NAME)?.value;
   const preferredId = requestedPeriodId || cookiePeriodId;
 
@@ -174,14 +187,22 @@ export async function getHousePeriodsAndSelected(
     ? periodsData.findIndex((p) => p.id === preferredId)
     : 0;
   const safeIndex = selectedIndex >= 0 ? selectedIndex : 0;
-  const selectedPeriod = periodsData[safeIndex];
-  const previousPeriod = periodsData[safeIndex + 1] ?? null;
 
   return {
     periods: periodsData,
-    selectedPeriod,
-    previousPeriod,
+    selectedPeriod: periodsData[safeIndex],
+    previousPeriod: periodsData[safeIndex + 1] ?? null,
   };
+}
+
+// Memoized per request: the dashboard layout and the page both need this
+const cachedHousePeriods = cache(fetchHousePeriods);
+
+export async function getHousePeriodsAndSelected(
+  houseId: string,
+  requestedPeriodId?: string | null
+): Promise<HousePeriods> {
+  return cachedHousePeriods(houseId, requestedPeriodId ?? null);
 }
 
 export interface PeriodFullDataset {

@@ -1,11 +1,11 @@
 'use client';
 
+import { Spinner } from '@/components/ui/spinner';
 import { Fragment, useMemo, useState, useTransition } from 'react';
 import {
   Building2,
   ChevronDown,
   ChevronUp,
-  Loader2,
   Moon,
   Plus,
   Shield,
@@ -288,7 +288,7 @@ export function SettingsView({
 
                 {ctx.isAdmin && (
                   <Button type="submit" disabled={isPending}>
-                    {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {isPending && <Spinner className="h-4 w-4"/>}
                     Save House Settings
                   </Button>
                 )}
@@ -438,7 +438,80 @@ export function SettingsView({
                 </Select>
               </CardHeader>
               <CardContent className="p-0">
-                <Table>
+                {/* Mobile Audit Log Cards */}
+                <div className="divide-y divide-border md:hidden">
+                  {filteredLogs.length === 0 ? (
+                    <p className="py-10 text-center text-sm text-muted-foreground">
+                      No audit records found.
+                    </p>
+                  ) : (
+                    filteredLogs.map((log) => {
+                      const expanded = expandedLogId === log.id;
+                      return (
+                        <div key={log.id} className="p-4 space-y-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold truncate">
+                                {log.actor_name || 'System'}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">
+                                {formatDisplayDateTime(log.created_at)}
+                              </p>
+                            </div>
+                            <Badge
+                              variant={
+                                log.action.includes('delete') ||
+                                log.action === 'reject'
+                                  ? 'negative'
+                                  : log.action === 'approve' ||
+                                      log.action.includes('create')
+                                    ? 'positive'
+                                    : 'secondary'
+                              }
+                            >
+                              {log.action}
+                            </Badge>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-mono text-muted-foreground">
+                              {log.entity_type}
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 text-xs"
+                              onClick={() => setExpandedLogId(expanded ? null : log.id)}
+                            >
+                              {expanded ? (
+                                <ChevronUp className="h-3.5 w-3.5" />
+                              ) : (
+                                <ChevronDown className="h-3.5 w-3.5" />
+                              )}
+                              Diff
+                            </Button>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            {log.reason || 'Automatic database change record'}
+                          </p>
+                          {expanded && (
+                            <div className="space-y-2 pt-2">
+                              <pre className="max-h-40 overflow-auto rounded-lg bg-slate-950 p-2.5 font-mono text-[10px] text-slate-200">
+                                {`OLD: ${log.old_data ? JSON.stringify(log.old_data, null, 2) : 'null'}`}
+                              </pre>
+                              <pre className="max-h-40 overflow-auto rounded-lg bg-slate-950 p-2.5 font-mono text-[10px] text-slate-200">
+                                {`NEW: ${log.new_data ? JSON.stringify(log.new_data, null, 2) : 'null'}`}
+                              </pre>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Tablet & Desktop Table */}
+                <div className="hidden md:block">
+                  <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Timestamp</TableHead>
@@ -543,6 +616,7 @@ export function SettingsView({
                     )}
                   </TableBody>
                 </Table>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>

@@ -1,5 +1,6 @@
 'use client';
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useTransition } from 'react';
 import {
   AlertTriangle,
@@ -7,7 +8,6 @@ import {
   CheckCircle2,
   FileSpreadsheet,
   Landmark,
-  Loader2,
   Lock,
   Receipt,
   ShieldCheck,
@@ -302,7 +302,101 @@ export function AccountingWorkspace({ ctx, dataset }: AccountingWorkspaceProps) 
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
+          {/* Mobile Settlement Cards */}
+          <div className="divide-y divide-border md:hidden">
+            {accounting.members.map((m) => (
+              <div key={m.memberId} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm">{m.memberName}</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {formatMeals(m.totalMeals)} meals
+                      {m.settledAt && ` • Settled ${formatDisplayDateTime(m.settledAt)}`}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0 space-y-1">
+                    <p
+                      className={`text-sm font-bold tabular-nums ${
+                        m.netBalanceNumber > 0
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : m.netBalanceNumber < 0
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-muted-foreground'
+                      }`}
+                    >
+                      {formatCurrency(m.netBalance, sym, { signed: true })}
+                    </p>
+                    <SettlementBadge status={m.settlementStatus} />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 rounded-lg bg-secondary/40 p-2.5 text-xs">
+                  <div>
+                    <span className="text-muted-foreground block">Meal Cost</span>
+                    <span className="font-medium tabular-nums">
+                      {formatCurrency(m.mealCost, sym)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block">Shared Cost</span>
+                    <span className="font-medium tabular-nums">
+                      {formatCurrency(m.sharedCost, sym)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block">Deposited</span>
+                    <span className="font-medium tabular-nums">
+                      {formatCurrency(m.approvedContributions, sym)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block">Personal Paid</span>
+                    <span className="font-medium tabular-nums">
+                      {formatCurrency(m.personalExpensesPaid, sym)}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 text-xs"
+                      onClick={() => handleMemberPdf(m)}
+                    >
+                      <Receipt className="h-3.5 w-3.5" />
+                      PDF Receipt
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-8 text-xs"
+                      onClick={() => handleMemberCsv(m)}
+                    >
+                      <FileSpreadsheet className="h-3.5 w-3.5" />
+                      CSV
+                    </Button>
+                  </div>
+                  {ctx.isAdmin && m.settlementStatus !== 'settled' && (
+                    <Button
+                      size="sm"
+                      className="h-8 text-xs"
+                      variant={m.isPaidSettled ? 'positive' : 'outline'}
+                      disabled={isPending}
+                      onClick={() =>
+                        handleToggleSettled(m.memberId, !m.isPaidSettled)
+                      }
+                    >
+                      {m.isPaidSettled ? 'Settled ✓' : 'Mark Settled'}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Tablet & Desktop Table */}
+          <div className="hidden md:block">
+            <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Member</TableHead>
@@ -446,6 +540,7 @@ export function AccountingWorkspace({ ctx, dataset }: AccountingWorkspaceProps) 
               </TableRow>
             </TableFooter>
           </Table>
+          </div>
         </CardContent>
       </Card>
 
@@ -489,7 +584,7 @@ export function AccountingWorkspace({ ctx, dataset }: AccountingWorkspaceProps) 
                 type="submit"
                 disabled={isPending || pendingApprovals > 0}
               >
-                {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isPending && <Spinner className="h-4 w-4"/>}
                 Confirm & Close Month
               </Button>
             </DialogFooter>
@@ -528,7 +623,7 @@ export function AccountingWorkspace({ ctx, dataset }: AccountingWorkspaceProps) 
                 Cancel
               </Button>
               <Button type="submit" disabled={isPending}>
-                {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isPending && <Spinner className="h-4 w-4"/>}
                 Reopen Period
               </Button>
             </DialogFooter>

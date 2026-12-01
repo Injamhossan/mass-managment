@@ -1,11 +1,12 @@
 'use client';
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
-import { AlertCircle, CheckCircle2, Loader2, UserPlus } from 'lucide-react';
+import { AlertCircle, CheckCircle2, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { registerSchema, type RegisterInput } from '@/lib/validations/auth.schema';
 import { registerAction } from '@/actions/auth.actions';
@@ -178,7 +179,7 @@ export function RegisterForm() {
 
           <Button type="submit" className="w-full" disabled={isPending}>
             {isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Spinner className="h-4 w-4"/>
             ) : (
               <UserPlus className="h-4 w-4" />
             )}

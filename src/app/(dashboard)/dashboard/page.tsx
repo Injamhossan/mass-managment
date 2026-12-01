@@ -6,7 +6,7 @@ import {
   requireAuthHouseContext,
 } from '@/lib/data/queries';
 import { DashboardView } from '@/features/dashboard/dashboard-view';
-import { Skeleton } from '@/components/ui/skeleton';
+import { PageLoader } from '@/components/shared/page-loader';
 
 export const metadata: Metadata = {
   title: 'Dashboard',
@@ -35,17 +35,7 @@ export default function DashboardPage({
 }) {
   return (
     <Suspense
-      fallback={
-        <div className="space-y-6">
-          <Skeleton className="h-12 w-72" />
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-32 w-full rounded-xl" />
-            ))}
-          </div>
-          <Skeleton className="h-80 w-full rounded-xl" />
-        </div>
-      }
+      fallback={<PageLoader />}
     >
       <DashboardContent searchParams={searchParams} />
     </Suspense>

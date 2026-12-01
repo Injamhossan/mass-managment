@@ -6,7 +6,7 @@ import {
   requireAuthHouseContext,
 } from '@/lib/data/queries';
 import { ReportsView } from '@/features/reports/reports-view';
-import { Skeleton } from '@/components/ui/skeleton';
+import { PageLoader } from '@/components/shared/page-loader';
 
 export const metadata: Metadata = {
   title: 'Monthly Reports',
@@ -47,12 +47,7 @@ export default function ReportsPage({
 }) {
   return (
     <Suspense
-      fallback={
-        <div className="space-y-4">
-          <Skeleton className="h-10 w-64" />
-          <Skeleton className="h-96 w-full rounded-xl" />
-        </div>
-      }
+      fallback={<PageLoader />}
     >
       <ReportsContent searchParams={searchParams} />
     </Suspense>

@@ -7,7 +7,7 @@ import {
 } from '@/lib/data/queries';
 import { getTodayISO } from '@/lib/date';
 import { CollectionManager } from '@/features/collections/collection-manager';
-import { Skeleton } from '@/components/ui/skeleton';
+import { PageLoader } from '@/components/shared/page-loader';
 
 export const metadata: Metadata = {
   title: 'Money Collections',
@@ -38,12 +38,7 @@ export default function CollectionsPage({
 }) {
   return (
     <Suspense
-      fallback={
-        <div className="space-y-4">
-          <Skeleton className="h-10 w-64" />
-          <Skeleton className="h-96 w-full rounded-xl" />
-        </div>
-      }
+      fallback={<PageLoader />}
     >
       <CollectionsContent searchParams={searchParams} />
     </Suspense>

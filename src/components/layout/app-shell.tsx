@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Bell,
@@ -19,12 +19,13 @@ import {
   Sun,
   Users,
   Utensils,
-  UtensilsCrossed,
   Wallet,
   X,
 } from 'lucide-react';
 import { cn, getInitials } from '@/lib/utils';
+import { BrandLogo } from '@/components/shared/brand-logo';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { Badge } from '@/components/ui/badge';
 import {
   Select,
@@ -75,6 +76,13 @@ const MOBILE_BOTTOM_ITEMS = [
   { href: '/reports', label: 'Reports', icon: FileBarChart2 },
 ];
 
+/** Shows an Apple spinner inside a <Link> while its navigation is pending (instant feedback). */
+function LinkPending({ className }: { className?: string }) {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return <Spinner className={cn('h-3.5 w-3.5 ml-auto', className)} />;
+}
+
 export function AppShell({
   ctx,
   periods,
@@ -96,15 +104,13 @@ export function AppShell({
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={cn(
-          'hidden lg:flex flex-col border-r border-border bg-card transition-all duration-200 sticky top-0 h-screen shrink-0',
+          'hidden lg:flex flex-col border-r border-border/60 material-bar transition-[width] duration-300 ease-out sticky top-0 h-screen shrink-0',
           collapsed ? 'w-[74px]' : 'w-64'
         )}
       >
         <div className="flex h-16 items-center justify-between border-b border-border px-4">
           <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
-              <UtensilsCrossed className="h-5 w-5" />
-            </div>
+            <BrandLogo size={36} />
             {!collapsed && (
               <div className="min-w-0">
                 <p className="text-sm font-bold tracking-tight truncate">MessMate</p>
@@ -139,15 +145,16 @@ export function AppShell({
                 href={item.href}
                 title={collapsed ? item.label : undefined}
                 className={cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                  'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-150',
                   active
-                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    ? 'bg-primary/10 text-primary'
                     : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
                   collapsed && 'justify-center px-2'
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" />
                 {!collapsed && <span className="truncate">{item.label}</span>}
+                {!collapsed && <LinkPending />}
               </Link>
             );
           })}
@@ -155,7 +162,7 @@ export function AppShell({
 
         <div className="border-t border-border p-3">
           {!collapsed ? (
-            <div className="rounded-xl bg-secondary/70 p-3 space-y-1.5">
+            <div className="rounded-2xl bg-secondary p-3 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold truncate">
                   {ctx.currentMember.display_name}
@@ -180,15 +187,13 @@ export function AppShell({
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm animate-scrim"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="fixed inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-card border-r border-border shadow-xl">
+          <aside className="fixed inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col material-bar border-r border-border/60 shadow-xl animate-drawer">
             <div className="flex h-16 items-center justify-between border-b border-border px-4">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                  <UtensilsCrossed className="h-5 w-5" />
-                </div>
+                <BrandLogo size={36} />
                 <div>
                   <p className="text-sm font-bold">MessMate</p>
                   <p className="text-xs text-muted-foreground">{ctx.house.name}</p>
@@ -214,14 +219,15 @@ export function AppShell({
                     href={item.href}
                     onClick={() => setMobileMenuOpen(false)}
                     className={cn(
-                      'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+                      'flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors duration-150',
                       active
-                        ? 'bg-primary text-primary-foreground'
+                        ? 'bg-primary/10 text-primary'
                         : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
                     )}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
                     <span>{item.label}</span>
+                    <LinkPending />
                   </Link>
                 );
               })}
@@ -244,28 +250,36 @@ export function AppShell({
       )}
 
       {/* Main Content Area */}
-      <div className="flex flex-1 flex-col min-w-0">
+      <div className="flex flex-1 flex-col min-w-0 overflow-x-clip">
         {/* Sticky Topbar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-card/90 backdrop-blur-md px-4 lg:px-6">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <header className="sticky top-0 z-30 flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-3 border-b border-border/50 material-bar px-3 sm:px-4 lg:px-6">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
             <Button
               variant="ghost"
               size="icon"
-              className="lg:hidden shrink-0"
+              className="lg:hidden shrink-0 h-9 w-9"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
             </Button>
 
+            <Link
+              href="/dashboard"
+              className="lg:hidden shrink-0"
+              aria-label="MessMate Dashboard"
+            >
+              <BrandLogo size={30} />
+            </Link>
+
             {/* Month Period Selector */}
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0 flex-1 max-w-[230px] sm:max-w-none sm:flex-none">
               <Select
                 value={selectedPeriod.id}
                 disabled={isSwitchingPeriod}
                 onValueChange={(value) => selectPeriod(value)}
               >
-                <SelectTrigger className="w-[175px] sm:w-[210px] h-9 font-medium">
+                <SelectTrigger className="w-full sm:w-[210px] h-9 text-xs sm:text-sm font-medium">
                   <SelectValue placeholder="Select month" />
                 </SelectTrigger>
                 <SelectContent>
@@ -283,13 +297,13 @@ export function AppShell({
                   ))}
                 </SelectContent>
               </Select>
-              <div className="hidden sm:block">
+              <div className="hidden sm:block shrink-0">
                 <PeriodStatusBadge status={selectedPeriod.status} />
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {ctx.isAdmin && pendingCount > 0 && (
               <Link href="/expenses">
                 <Button
@@ -372,13 +386,16 @@ export function AppShell({
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 p-4 pb-24 lg:p-6 lg:pb-8 max-w-[1440px] w-full mx-auto space-y-6">
+        <main className="flex-1 px-3 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:p-5 sm:pb-24 lg:p-6 lg:pb-8 max-w-[1440px] w-full mx-auto space-y-5 sm:space-y-6 min-w-0">
           {children}
         </main>
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t border-border bg-card/95 backdrop-blur-md py-1.5 lg:hidden">
+      <nav
+        aria-label="Mobile Navigation"
+        className="fixed bottom-0 inset-x-0 z-30 grid grid-cols-5 border-t border-border/50 material-bar px-1 pt-1.5 pb-[calc(0.4rem+env(safe-area-inset-bottom))] lg:hidden"
+      >
         {MOBILE_BOTTOM_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
@@ -387,12 +404,15 @@ export function AppShell({
               key={item.href}
               href={item.href}
               className={cn(
-                'flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium transition-colors',
-                active ? 'text-primary' : 'text-muted-foreground'
+                'relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium transition-[color,transform] duration-150 active:scale-95',
+                active
+                  ? 'text-primary'
+                  : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <Icon className="h-4 w-4" />
-              <span>{item.label}</span>
+              <Icon className="h-4 w-4 shrink-0" />
+              <span className="truncate">{item.label}</span>
+              <LinkPending className="absolute top-1 right-2 ml-0 h-3 w-3" />
             </Link>
           );
         })}

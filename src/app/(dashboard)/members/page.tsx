@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { requireAuthHouseContext } from '@/lib/data/queries';
 import { MemberManager } from '@/features/members/member-manager';
-import { Skeleton } from '@/components/ui/skeleton';
+import { PageLoader } from '@/components/shared/page-loader';
 
 export const metadata: Metadata = {
   title: 'House Members',
@@ -25,12 +25,7 @@ async function MembersContent() {
 export default function MembersPage() {
   return (
     <Suspense
-      fallback={
-        <div className="space-y-4">
-          <Skeleton className="h-10 w-56" />
-          <Skeleton className="h-80 w-full rounded-xl" />
-        </div>
-      }
+      fallback={<PageLoader />}
     >
       <MembersContent />
     </Suspense>

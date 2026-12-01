@@ -1,10 +1,10 @@
 'use client';
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useTransition } from 'react';
 import {
   CalendarClock,
   Eye,
-  Loader2,
   Lock,
   Plus,
   Unlock,
@@ -208,7 +208,98 @@ export function PeriodHistoryManager({
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
+          {/* Mobile Period Cards */}
+          <div className="divide-y divide-border md:hidden">
+            {archive.map((item) => {
+              const isSelected = item.period.id === selectedPeriodId;
+              return (
+                <div key={item.period.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-sm flex items-center gap-1.5">
+                        {item.period.label}
+                        {isSelected && (
+                          <Badge variant="info" className="text-[10px]">
+                            Viewing
+                          </Badge>
+                        )}
+                      </p>
+                      {item.period.closed_at && (
+                        <p className="text-[11px] text-muted-foreground">
+                          Closed {formatDisplayDateTime(item.period.closed_at)}
+                        </p>
+                      )}
+                    </div>
+                    <PeriodStatusBadge status={item.period.status} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 rounded-lg bg-secondary/40 p-2.5 text-xs">
+                    <div>
+                      <span className="text-muted-foreground block">Meals / Rate</span>
+                      <span className="font-medium tabular-nums">
+                        {formatMeals(item.totalMeals)} • {item.mealRateDisplay}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block">Expenses</span>
+                      <span className="font-medium tabular-nums">
+                        {formatCurrency(item.totalExpenses, sym)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block">Collections</span>
+                      <span className="font-medium tabular-nums text-emerald-700 dark:text-emerald-400">
+                        {formatCurrency(item.totalCollections, sym)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block">Common Fund</span>
+                      <span className="font-semibold tabular-nums">
+                        {formatCurrency(item.remainingCommonFund, sym)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap justify-end gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 text-xs"
+                      disabled={switching}
+                      onClick={() => selectPeriod(item.period.id, '/dashboard')}
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      View
+                    </Button>
+                    {ctx.isAdmin &&
+                      (item.period.status === 'open' ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="h-8 text-xs"
+                          onClick={() => setCloseTarget(item)}
+                        >
+                          <Lock className="h-3.5 w-3.5" />
+                          Close
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 text-xs"
+                          onClick={() => setReopenTarget(item.period)}
+                        >
+                          <Unlock className="h-3.5 w-3.5" />
+                          Reopen
+                        </Button>
+                      ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Tablet & Desktop Table */}
+          <div className="hidden md:block">
+            <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Month</TableHead>
@@ -309,6 +400,7 @@ export function PeriodHistoryManager({
               })}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
 
@@ -371,7 +463,7 @@ export function PeriodHistoryManager({
                 Cancel
               </Button>
               <Button type="submit" disabled={isPending}>
-                {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isPending && <Spinner className="h-4 w-4"/>}
                 Create Period
               </Button>
             </DialogFooter>

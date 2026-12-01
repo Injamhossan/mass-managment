@@ -1,12 +1,12 @@
 'use client';
 
+import { Spinner } from '@/components/ui/spinner';
 import { useMemo, useState, useTransition } from 'react';
 import {
   Check,
   Clock,
   ExternalLink,
   Landmark,
-  Loader2,
   Pencil,
   Plus,
   Receipt,
@@ -516,18 +516,18 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
                 Complete house bazar & utility transaction ledger
               </CardDescription>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2">
               <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search title or buyer..."
-                  className="pl-8 w-[190px]"
+                  className="pl-8 w-full lg:w-[190px]"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
               <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                <SelectTrigger className="w-[140px]">
+                <SelectTrigger className="w-full lg:w-[140px]">
                   <SelectValue placeholder="Category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -540,7 +540,7 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
                 </SelectContent>
               </Select>
               <Select value={sourceFilter} onValueChange={setSourceFilter}>
-                <SelectTrigger className="w-[145px]">
+                <SelectTrigger className="w-full lg:w-[145px]">
                   <SelectValue placeholder="Payment Source" />
                 </SelectTrigger>
                 <SelectContent>
@@ -550,7 +550,7 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
                 </SelectContent>
               </Select>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[125px]">
+                <SelectTrigger className="w-full lg:w-[125px]">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -564,7 +564,100 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
+          {/* Mobile Expense Cards */}
+          <div className="divide-y divide-border md:hidden">
+            {filteredExpenses.length === 0 ? (
+              <p className="py-10 text-center text-sm text-muted-foreground">
+                No expenses match the current filter.
+              </p>
+            ) : (
+              filteredExpenses.map((exp) => {
+                const canModify =
+                  !isClosed &&
+                  (ctx.isAdmin ||
+                    (exp.submitted_by === ctx.userId && exp.status === 'pending'));
+                return (
+                  <div key={exp.id} className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm leading-snug">{exp.title}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatDisplayDate(exp.purchase_date)} • {exp.category_name} (
+                          {exp.is_meal_related ? 'Meal' : 'Shared'})
+                        </p>
+                      </div>
+                      <p className="font-bold text-sm tabular-nums shrink-0">
+                        {formatCurrency(exp.amount, sym)}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                      <ApprovalBadge status={exp.status} />
+                      {exp.payment_source === 'common_fund' ? (
+                        <Badge variant="secondary">Common Fund</Badge>
+                      ) : (
+                        <Badge variant="info">
+                          Personal ({exp.paid_by_name ?? exp.purchased_by_name})
+                        </Badge>
+                      )}
+                      <Badge variant="outline">
+                        Bought: {exp.purchased_by_name}
+                      </Badge>
+                    </div>
+                    {exp.description && (
+                      <p className="text-xs text-muted-foreground">{exp.description}</p>
+                    )}
+                    {exp.rejection_reason && (
+                      <p className="text-xs text-destructive">
+                        Rejected: {exp.rejection_reason}
+                      </p>
+                    )}
+                    {(exp.receipt_url || canModify) && (
+                      <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1">
+                        {exp.receipt_url && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 text-xs"
+                            onClick={() => openReceiptPreview(exp.receipt_url!)}
+                          >
+                            <Receipt className="h-3.5 w-3.5 text-primary" />
+                            Receipt
+                          </Button>
+                        )}
+                        {canModify && (
+                          <>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-8 text-xs"
+                              onClick={() => openEditDialog(exp)}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Edit
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 text-xs text-destructive"
+                              disabled={isPending}
+                              onClick={() => handleDelete(exp)}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Delete
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Tablet & Desktop Table */}
+          <div className="hidden md:block">
+            <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead>
@@ -681,6 +774,7 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
               )}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
 
@@ -882,7 +976,7 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
                   disabled={uploadingReceipt}
                   onChange={handleReceiptUpload}
                 />
-                {uploadingReceipt && <Loader2 className="h-4 w-4 animate-spin shrink-0" />}
+                {uploadingReceipt && <Spinner className="h-4 w-4  shrink-0"/>}
               </div>
               {receiptPath && (
                 <p className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
@@ -900,7 +994,7 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
                 Cancel
               </Button>
               <Button type="submit" disabled={isPending || uploadingReceipt}>
-                {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isPending && <Spinner className="h-4 w-4"/>}
                 {editing ? 'Save Changes' : ctx.isAdmin ? 'Save & Approve' : 'Submit for Approval'}
               </Button>
             </DialogFooter>

@@ -6,7 +6,7 @@ import {
   requireAuthHouseContext,
 } from '@/lib/data/queries';
 import { PeriodHistoryManager } from '@/features/monthly-periods/period-history-manager';
-import { Skeleton } from '@/components/ui/skeleton';
+import { PageLoader } from '@/components/shared/page-loader';
 
 export const metadata: Metadata = {
   title: 'Previous Months',
@@ -44,12 +44,7 @@ export default function HistoryPage({
 }) {
   return (
     <Suspense
-      fallback={
-        <div className="space-y-4">
-          <Skeleton className="h-10 w-64" />
-          <Skeleton className="h-96 w-full rounded-xl" />
-        </div>
-      }
+      fallback={<PageLoader />}
     >
       <HistoryContent searchParams={searchParams} />
     </Suspense>

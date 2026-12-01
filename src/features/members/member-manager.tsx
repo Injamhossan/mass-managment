@@ -1,5 +1,6 @@
 'use client';
 
+import { Spinner } from '@/components/ui/spinner';
 import { useState, useTransition } from 'react';
 import {
   ArrowRightLeft,
@@ -7,7 +8,6 @@ import {
   Copy,
   KeyRound,
   Link2,
-  Loader2,
   Pencil,
   RefreshCw,
   Shield,
@@ -270,8 +270,8 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
                 code.
               </CardDescription>
             </div>
-            <div className="flex items-center gap-2">
-              <code className="rounded-lg border border-border bg-secondary px-3.5 py-2 font-mono text-sm font-bold tracking-widest">
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="rounded-lg border border-border bg-secondary px-3 py-2 font-mono text-xs sm:text-sm font-bold tracking-widest">
                 {inviteCode}
               </code>
               <Button
@@ -331,7 +331,144 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
+          {/* Mobile Member Cards */}
+          <div className="divide-y divide-border md:hidden">
+            {members.map((m) => {
+              const isSelf = m.id === ctx.currentMember.id;
+              const canReceiveAdmin =
+                m.role === 'member' && m.status === 'active' && Boolean(m.user_id);
+              const canRevokeAdmin = m.role === 'admin' && !isSelf && adminCount > 1;
+              return (
+                <div key={m.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                        {getInitials(m.display_name)}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm truncate">
+                          {m.display_name}
+                          {isSelf && (
+                            <Badge variant="info" className="ml-1.5 text-[10px]">
+                              You
+                            </Badge>
+                          )}
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {m.email || 'No email assigned'}
+                        </p>
+                      </div>
+                    </div>
+                    <MemberStatusBadge status={m.status} />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <RoleBadge role={m.role} />
+                    {m.user_id ? (
+                      <Badge variant="positive">Login Linked</Badge>
+                    ) : (
+                      <Badge variant="warning">Pending Login</Badge>
+                    )}
+                    {m.room_number && (
+                      <Badge variant="outline">Room {m.room_number}</Badge>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>{m.phone || 'No phone'}</span>
+                    <span>Joined {formatDisplayDate(m.joined_at)}</span>
+                  </div>
+
+                  {ctx.isAdmin && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-border/60">
+                      {canReceiveAdmin && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 text-xs"
+                          disabled={isPending}
+                          onClick={() => setPowerTarget(m)}
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                          Admin Power
+                        </Button>
+                      )}
+                      {canRevokeAdmin && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 text-xs"
+                          disabled={isPending}
+                          onClick={() => handleRevokeAdmin(m)}
+                        >
+                          <ShieldOff className="h-3.5 w-3.5 text-amber-600" />
+                          Revoke Admin
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 text-xs"
+                        onClick={() => openEditDialog(m)}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 text-xs"
+                        onClick={() => {
+                          setAssignMember(m);
+                          setAssignEmail(m.email ?? '');
+                        }}
+                      >
+                        <Link2 className="h-3.5 w-3.5" />
+                        Email
+                      </Button>
+                      {m.role !== 'admin' && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 text-xs"
+                            disabled={isPending}
+                            onClick={() => handleToggleStatus(m)}
+                          >
+                            {m.status === 'active' ? (
+                              <>
+                                <UserMinus className="h-3.5 w-3.5 text-amber-600" />
+                                Deactivate
+                              </>
+                            ) : (
+                              <>
+                                <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
+                                Activate
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 text-xs text-destructive"
+                            disabled={isPending}
+                            onClick={() => handleRemove(m)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Remove
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Tablet & Desktop Table */}
+          <div className="hidden md:block">
+            <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Member</TableHead>
@@ -474,6 +611,7 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
               })}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
 
@@ -511,7 +649,7 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
                 onClick={handleGrantAdmin}
               >
                 {isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Spinner className="h-4 w-4"/>
                 ) : (
                   <ShieldCheck className="h-4 w-4" />
                 )}
@@ -535,7 +673,7 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
                 onClick={handleTransferAdmin}
               >
                 {isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Spinner className="h-4 w-4"/>
                 ) : (
                   <ArrowRightLeft className="h-4 w-4" />
                 )}
@@ -631,7 +769,7 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
                 Cancel
               </Button>
               <Button type="submit" disabled={isPending}>
-                {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isPending && <Spinner className="h-4 w-4"/>}
                 {editingMember ? 'Save Changes' : 'Add Member'}
               </Button>
             </DialogFooter>
@@ -673,7 +811,7 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
                 Cancel
               </Button>
               <Button type="submit" disabled={isPending}>
-                {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isPending && <Spinner className="h-4 w-4"/>}
                 Assign Account
               </Button>
             </DialogFooter>
