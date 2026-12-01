@@ -2,13 +2,14 @@
 
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import {
   getAuthHouseContext,
   getCurrentUser,
   PERIOD_COOKIE_NAME,
 } from '@/lib/data/queries';
+import { handleSafeError, isValidUuid } from '@/lib/security/errors';
+import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
 import {
   createCategorySchema,
   createHouseSchema,
@@ -55,7 +56,10 @@ export async function createHouseAction(
   });
 
   if (error || !data) {
-    return { success: false, error: error?.message ?? 'Failed to create house' };
+    return {
+      success: false,
+      error: handleSafeError('createHouseAction', error, 'Failed to create house.'),
+    };
   }
 
   revalidatePath('/', 'layout');
@@ -72,6 +76,15 @@ export async function joinHouseAction(
   const user = await getCurrentUser();
   if (!user) return { success: false, error: 'Please sign in first' };
 
+  const ip = await getClientIp();
+  const limit = checkRateLimit(`join-house:${user.id}:${ip}`, 8, 15 * 60 * 1000);
+  if (!limit.allowed) {
+    return {
+      success: false,
+      error: `Too many invite code attempts. Please wait ${limit.retryAfterSec} seconds and try again.`,
+    };
+  }
+
   const parsed = joinHouseSchema.safeParse(input);
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid invite code' };
@@ -83,7 +96,10 @@ export async function joinHouseAction(
   });
 
   if (error || !data) {
-    return { success: false, error: error?.message ?? 'Could not join house' };
+    return {
+      success: false,
+      error: handleSafeError('joinHouseAction', error, 'Invalid or expired invite code.'),
+    };
   }
 
   revalidatePath('/', 'layout');
@@ -121,10 +137,15 @@ export async function updateHouseSettingsAction(
     })
     .eq('id', ctx.house.id);
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('updateHouseSettingsAction', error, 'Failed to update settings.'),
+    };
+  }
 
   // Also sync active open period's policy if requested so accounting updates immediately
-  if (currentPeriodId) {
+  if (currentPeriodId && isValidUuid(currentPeriodId)) {
     await supabase
       .from('monthly_periods')
       .update({ shared_expense_policy: parsed.data.sharedExpensePolicy })
@@ -152,7 +173,10 @@ export async function regenerateInviteCodeAction(): Promise<
   });
 
   if (error || !data) {
-    return { success: false, error: error?.message ?? 'Failed to regenerate code' };
+    return {
+      success: false,
+      error: handleSafeError('regenerateInviteCodeAction', error, 'Failed to regenerate code.'),
+    };
   }
 
   revalidatePath('/members');
@@ -173,6 +197,9 @@ export async function toggleCategoryMealRelatedAction(
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can update expense categories' };
   }
+  if (!isValidUuid(categoryId)) {
+    return { success: false, error: 'Invalid category ID' };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -181,7 +208,12 @@ export async function toggleCategoryMealRelatedAction(
     .eq('id', categoryId)
     .eq('house_id', ctx.house.id);
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('toggleCategoryMealRelatedAction', error, 'Failed to update category.'),
+    };
+  }
 
   revalidatePath('/settings');
   revalidatePath('/expenses');
@@ -217,7 +249,10 @@ export async function createCustomCategoryAction(
   if (error) {
     return {
       success: false,
-      error: error.code === '23505' ? 'A category with this name already exists' : error.message,
+      error:
+        error.code === '23505'
+          ? 'A category with this name already exists'
+          : handleSafeError('createCustomCategoryAction', error, 'Failed to add category.'),
     };
   }
 
@@ -234,6 +269,9 @@ export async function deleteCustomCategoryAction(
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can delete custom categories' };
   }
+  if (!isValidUuid(categoryId)) {
+    return { success: false, error: 'Invalid category ID' };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -249,7 +287,7 @@ export async function deleteCustomCategoryAction(
       error:
         error.code === '23503'
           ? 'Cannot delete a category that already has expenses recorded under it.'
-          : error.message,
+          : handleSafeError('deleteCustomCategoryAction', error, 'Failed to delete category.'),
     };
   }
 
@@ -264,7 +302,7 @@ export async function selectActivePeriodCookieAction(
   const ctx = await getAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
 
-  if (!z.string().uuid().safeParse(periodId).success) {
+  if (!isValidUuid(periodId)) {
     return { success: false, error: 'Invalid monthly period ID' };
   }
 

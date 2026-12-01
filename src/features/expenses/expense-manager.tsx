@@ -193,27 +193,39 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
   const handleReceiptUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const allowedMimeToExt: Record<string, string> = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+      'application/pdf': 'pdf',
+    };
+    const safeExt = allowedMimeToExt[file.type];
+    if (!safeExt) {
+      toast.error('Only JPG, PNG, WebP, or PDF receipts are allowed');
+      e.target.value = '';
+      return;
+    }
     if (file.size > 5 * 1024 * 1024) {
       toast.error('Receipt file must be under 5 MB');
+      e.target.value = '';
       return;
     }
     setUploadingReceipt(true);
     try {
       const supabase = createClient();
-      const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-      const storagePath = `${ctx.house.id}/${period.id}/${Date.now()}-${Math.random()
-        .toString(36)
-        .slice(2, 8)}.${ext}`;
+      const uniqueToken =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `${Date.now()}`;
+      const storagePath = `${ctx.house.id}/${period.id}/${Date.now()}-${uniqueToken}.${safeExt}`;
       const { error } = await supabase.storage
         .from('receipts')
-        .upload(storagePath, file, { upsert: false });
+        .upload(storagePath, file, { upsert: false, contentType: file.type });
       if (error) throw error;
       setReceiptPath(storagePath);
       toast.success('Receipt attached');
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : 'Failed to upload receipt image'
-      );
+    } catch {
+      toast.error('Failed to upload receipt file. Please try again.');
     } finally {
       setUploadingReceipt(false);
     }

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthHouseContext } from '@/lib/data/queries';
+import { handleSafeError, isValidUuid } from '@/lib/security/errors';
 import {
   bulkDailyMealsSchema,
   upsertMealEntrySchema,
@@ -54,7 +55,12 @@ export async function upsertMealEntryAction(
     }
   );
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('upsertMealEntryAction', error, 'Failed to save meal entry.'),
+    };
+  }
 
   revalidateMealDependents();
   return { success: true, message: 'Meal entry saved' };
@@ -118,7 +124,12 @@ export async function saveBulkDailyMealsAction(
     onConflict: 'house_id,member_id,meal_date,meal_type',
   });
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('saveBulkDailyMealsAction', error, 'Failed to save daily meals.'),
+    };
+  }
 
   revalidateMealDependents();
   return {
@@ -130,6 +141,7 @@ export async function saveBulkDailyMealsAction(
 export async function deleteMealEntryAction(entryId: string): Promise<ActionResult> {
   const ctx = await getAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
+  if (!isValidUuid(entryId)) return { success: false, error: 'Invalid meal entry ID' };
 
   const supabase = await createClient();
   const { data: existing } = await supabase
@@ -150,7 +162,12 @@ export async function deleteMealEntryAction(entryId: string): Promise<ActionResu
     .eq('id', entryId)
     .eq('house_id', ctx.house.id);
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('deleteMealEntryAction', error, 'Failed to delete meal entry.'),
+    };
+  }
 
   revalidateMealDependents();
   return { success: true, message: 'Meal entry deleted' };

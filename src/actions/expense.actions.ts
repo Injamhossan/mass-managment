@@ -4,6 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthHouseContext } from '@/lib/data/queries';
 import {
+  handleSafeError,
+  isValidUuid,
+  validateReceiptPath,
+} from '@/lib/security/errors';
+import {
   approvalDecisionSchema,
   expenseFormSchema,
   type ApprovalDecisionInput,
@@ -17,22 +22,6 @@ function revalidateExpenseDependents() {
   revalidatePath('/accounting');
   revalidatePath('/reports');
   revalidatePath('/history');
-}
-
-function validateReceiptPath(
-  receiptUrl: string | null | undefined,
-  houseId: string
-): string | null {
-  if (!receiptUrl) return null;
-  const trimmed = receiptUrl.trim();
-  if (
-    !trimmed.startsWith(`${houseId}/`) ||
-    trimmed.includes('..') ||
-    !/^[a-zA-Z0-9/_.-]+$/.test(trimmed)
-  ) {
-    throw new Error('Invalid receipt storage path for this house');
-  }
-  return trimmed;
 }
 
 export async function createExpenseAction(
@@ -99,7 +88,12 @@ export async function createExpenseAction(
     approved_at: ctx.isAdmin ? new Date().toISOString() : null,
   });
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('createExpenseAction', error, 'Failed to save expense.'),
+    };
+  }
 
   revalidateExpenseDependents();
   return {
@@ -116,6 +110,7 @@ export async function updateExpenseAction(
 ): Promise<ActionResult> {
   const ctx = await getAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
+  if (!isValidUuid(expenseId)) return { success: false, error: 'Invalid expense ID' };
 
   const parsed = expenseFormSchema.safeParse(input);
   if (!parsed.success) {
@@ -191,7 +186,12 @@ export async function updateExpenseAction(
     .eq('id', expenseId)
     .eq('house_id', ctx.house.id);
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('updateExpenseAction', error, 'Failed to update expense.'),
+    };
+  }
 
   revalidateExpenseDependents();
   return { success: true, message: 'Expense updated' };
@@ -200,6 +200,7 @@ export async function updateExpenseAction(
 export async function deleteExpenseAction(expenseId: string): Promise<ActionResult> {
   const ctx = await getAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
+  if (!isValidUuid(expenseId)) return { success: false, error: 'Invalid expense ID' };
 
   const supabase = await createClient();
   const { data: existing } = await supabase
@@ -220,7 +221,12 @@ export async function deleteExpenseAction(expenseId: string): Promise<ActionResu
     .eq('id', expenseId)
     .eq('house_id', ctx.house.id);
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('deleteExpenseAction', error, 'Failed to delete expense.'),
+    };
+  }
 
   revalidateExpenseDependents();
   return { success: true, message: 'Expense deleted' };
@@ -247,7 +253,12 @@ export async function decideExpenseApprovalAction(
     p_reason: parsed.data.reason || null,
   });
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('decideExpenseApprovalAction', error, 'Approval update failed.'),
+    };
+  }
 
   revalidateExpenseDependents();
   return {

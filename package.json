@@ -2,6 +2,8 @@
   "name": "mass-managment",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
+  "author": "Injamhossan",
   "description": "MessMate – Smart Bachelor Meal Manager (Next.js + TypeScript + Supabase)",
   "scripts": {
     "dev": "next dev",

@@ -11,6 +11,7 @@
     <img src="https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
     <img src="https://img.shields.io/badge/Supabase-Postgres_%2B_RLS-3FCF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" />
     <img src="https://img.shields.io/badge/Accounting-Decimal.js-111827?style=flat-square" alt="Decimal.js" />
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0071E3?style=flat-square" alt="MIT License" /></a>
   </p>
 
   <p>
@@ -202,6 +203,7 @@ Visit [http://localhost:3000](http://localhost:3000), register your account, and
 | `pnpm start` | Start production server |
 | `pnpm typecheck` | Run strict TypeScript check (`tsc --noEmit`) |
 | `pnpm lint` | Run ESLint across `src/` |
+| `pnpm test` | Run full Jest test suite |
 | `pnpm test:accounting` | Run `Decimal.js` accounting engine unit tests |
 
 ---
@@ -211,3 +213,9 @@ Visit [http://localhost:3000](http://localhost:3000), register your account, and
 1. Push this repository to GitHub and import it in [Vercel](https://vercel.com).
 2. Connect the **Supabase Integration** (or manually add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`).
 3. Deploy — `next build` requires zero external font downloads and works cleanly on Vercel out of the box.
+
+---
+
+## 📄 License
+
+Licensed under the [MIT License](./LICENSE) — Copyright © 2026 [Injamhossan](https://github.com/Injamhossan).

@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser } from '@/lib/data/queries';
+import { handleSafeError } from '@/lib/security/errors';
+import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
 import {
   changePasswordSchema,
   loginSchema,
@@ -16,23 +18,42 @@ import {
 } from '@/lib/validations/auth.schema';
 import type { ActionResult } from '@/types/accounting.types';
 
+const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
+
 export async function loginAction(input: LoginInput): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid credentials' };
   }
 
+  const ip = await getClientIp();
+  const normalizedEmail = parsed.data.email.toLowerCase();
+  const limit = checkRateLimit(`login:${ip}:${normalizedEmail}`, 10, FIFTEEN_MINUTES_MS);
+  if (!limit.allowed) {
+    return {
+      success: false,
+      error: `Too many sign-in attempts. Please wait ${limit.retryAfterSec} seconds and try again.`,
+    };
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
-    email: parsed.data.email,
+    email: normalizedEmail,
     password: parsed.data.password,
   });
 
   if (error) {
-    const msg = error.message.toLowerCase().includes('rate limit')
-      ? 'Supabase built-in email limit reached (2 emails/hour on free tier). Disable "Confirm email" in Supabase Dashboard → Authentication → Providers → Email (or configure Custom SMTP) to allow instant unlimited signups.'
-      : error.message;
-    return { success: false, error: msg };
+    console.error('[MessMate Security/Auth] login failed:', {
+      code: error.code,
+      status: error.status,
+    });
+    if (error.message.toLowerCase().includes('email not confirmed')) {
+      return {
+        success: false,
+        error: 'Please verify your email address before signing in.',
+      };
+    }
+    return { success: false, error: 'Invalid email or password.' };
   }
 
   revalidatePath('/', 'layout');
@@ -47,9 +68,18 @@ export async function registerAction(
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid registration data' };
   }
 
+  const ip = await getClientIp();
+  const limit = checkRateLimit(`register:${ip}`, 5, FIFTEEN_MINUTES_MS);
+  if (!limit.allowed) {
+    return {
+      success: false,
+      error: `Too many registration attempts. Please try again in ${limit.retryAfterSec} seconds.`,
+    };
+  }
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email,
+    email: parsed.data.email.toLowerCase(),
     password: parsed.data.password,
     options: {
       data: {
@@ -60,10 +90,21 @@ export async function registerAction(
   });
 
   if (error) {
-    const msg = error.message.toLowerCase().includes('rate limit')
-      ? 'Supabase built-in email limit reached (2 emails/hour on free tier). Disable "Confirm email" in Supabase Dashboard → Authentication → Providers → Email (or configure Custom SMTP) to allow instant unlimited signups.'
-      : error.message;
-    return { success: false, error: msg };
+    console.error('[MessMate Security/Auth] register failed:', {
+      code: error.code,
+      status: error.status,
+      message: error.message,
+    });
+    if (error.message.toLowerCase().includes('rate limit')) {
+      return {
+        success: false,
+        error: 'Too many signup emails sent right now. Please try again later.',
+      };
+    }
+    return {
+      success: false,
+      error: 'Unable to complete registration. Please check your details and try again.',
+    };
   }
 
   const needsEmailConfirmation = !data.session;
@@ -105,10 +146,10 @@ export async function updateProfileAction(
     .eq('id', user.id);
 
   if (error) {
-    const msg = error.message.toLowerCase().includes('rate limit')
-      ? 'Supabase built-in email limit reached (2 emails/hour on free tier). Disable "Confirm email" in Supabase Dashboard → Authentication → Providers → Email (or configure Custom SMTP) to allow instant unlimited signups.'
-      : error.message;
-    return { success: false, error: msg };
+    return {
+      success: false,
+      error: handleSafeError('updateProfileAction', error, 'Could not update profile.'),
+    };
   }
 
   revalidatePath('/', 'layout');
@@ -121,6 +162,14 @@ export async function changePasswordAction(
   const user = await getCurrentUser();
   if (!user) return { success: false, error: 'Unauthorized' };
 
+  const limit = checkRateLimit(`password:${user.id}`, 5, FIFTEEN_MINUTES_MS);
+  if (!limit.allowed) {
+    return {
+      success: false,
+      error: `Too many password change attempts. Try again in ${limit.retryAfterSec} seconds.`,
+    };
+  }
+
   const parsed = changePasswordSchema.safeParse(input);
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid password' };
@@ -132,10 +181,10 @@ export async function changePasswordAction(
   });
 
   if (error) {
-    const msg = error.message.toLowerCase().includes('rate limit')
-      ? 'Supabase built-in email limit reached (2 emails/hour on free tier). Disable "Confirm email" in Supabase Dashboard → Authentication → Providers → Email (or configure Custom SMTP) to allow instant unlimited signups.'
-      : error.message;
-    return { success: false, error: msg };
+    return {
+      success: false,
+      error: handleSafeError('changePasswordAction', error, 'Could not update password.'),
+    };
   }
 
   return { success: true, message: 'Password updated successfully' };

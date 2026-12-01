@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthHouseContext, getPeriodFullDataset } from '@/lib/data/queries';
+import { handleSafeError, isValidUuid } from '@/lib/security/errors';
 import {
   closePeriodSchema,
   createPeriodSchema,
@@ -53,7 +54,7 @@ export async function createMonthlyPeriodAction(
       error:
         error?.code === '23505'
           ? 'An accounting period for that month already exists.'
-          : error?.message ?? 'Failed to create monthly period',
+          : handleSafeError('createMonthlyPeriodAction', error, 'Failed to create monthly period.'),
     };
   }
 
@@ -110,7 +111,12 @@ export async function closeMonthlyPeriodAction(
     p_notes: parsed.data.notes || null,
   });
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('closeMonthlyPeriodAction', error, 'Failed to close monthly period.'),
+    };
+  }
 
   revalidateAccountingPaths();
   return {
@@ -139,7 +145,12 @@ export async function reopenMonthlyPeriodAction(
     p_reason: parsed.data.reason,
   });
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('reopenMonthlyPeriodAction', error, 'Failed to reopen monthly period.'),
+    };
+  }
 
   revalidateAccountingPaths();
   return {
@@ -157,6 +168,9 @@ export async function toggleSettlementPaidAction(
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can update settlement status' };
+  }
+  if (!isValidUuid(periodId) || !isValidUuid(memberId)) {
+    return { success: false, error: 'Invalid period or member ID' };
   }
 
   const supabase = await createClient();
@@ -193,7 +207,12 @@ export async function toggleSettlementPaidAction(
     p_snapshot: snapshot,
   });
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('toggleSettlementPaidAction', error, 'Failed to update settlement status.'),
+    };
+  }
 
   revalidateAccountingPaths();
   return {

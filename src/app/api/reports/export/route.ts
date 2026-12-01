@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthHouseContext, getPeriodFullDataset } from '@/lib/data/queries';
 import { buildCsvString, buildMemberStatementCsv } from '@/lib/exports/csv';
+import { checkRateLimit } from '@/lib/security/rate-limit';
 import { PAYMENT_METHOD_LABELS } from '@/lib/utils';
 
 const exportQuerySchema = z.object({
@@ -18,6 +19,20 @@ export async function GET(request: NextRequest) {
   const ctx = await getAuthHouseContext();
   if (!ctx) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const rate = checkRateLimit(`export:${ctx.userId}`, 30, 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: 'Too many export requests. Please wait a moment and try again.' },
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(rate.retryAfterSec),
+          'Cache-Control': 'private, no-store',
+        },
+      }
+    );
   }
 
   const { searchParams } = request.nextUrl;

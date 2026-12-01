@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthHouseContext } from '@/lib/data/queries';
+import { handleSafeError, isValidUuid } from '@/lib/security/errors';
 import {
   collectionFormSchema,
   type CollectionFormInput,
@@ -54,7 +55,12 @@ export async function createCollectionAction(
     approved_at: ctx.isAdmin ? new Date().toISOString() : null,
   });
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('createCollectionAction', error, 'Failed to record collection.'),
+    };
+  }
 
   revalidateCollectionDependents();
   return {
@@ -71,6 +77,9 @@ export async function updateCollectionAction(
 ): Promise<ActionResult> {
   const ctx = await getAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
+  if (!isValidUuid(collectionId)) {
+    return { success: false, error: 'Invalid collection ID' };
+  }
 
   const parsed = collectionFormSchema.safeParse(input);
   if (!parsed.success) {
@@ -113,7 +122,12 @@ export async function updateCollectionAction(
     .eq('id', collectionId)
     .eq('house_id', ctx.house.id);
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('updateCollectionAction', error, 'Failed to update collection.'),
+    };
+  }
 
   revalidateCollectionDependents();
   return { success: true, message: 'Collection record updated' };
@@ -124,6 +138,9 @@ export async function deleteCollectionAction(
 ): Promise<ActionResult> {
   const ctx = await getAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
+  if (!isValidUuid(collectionId)) {
+    return { success: false, error: 'Invalid collection ID' };
+  }
 
   const supabase = await createClient();
   const { data: existing } = await supabase
@@ -144,7 +161,12 @@ export async function deleteCollectionAction(
     .eq('id', collectionId)
     .eq('house_id', ctx.house.id);
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('deleteCollectionAction', error, 'Failed to delete collection.'),
+    };
+  }
 
   revalidateCollectionDependents();
   return { success: true, message: 'Collection deleted' };
@@ -171,7 +193,12 @@ export async function decideCollectionApprovalAction(
     p_reason: parsed.data.reason || null,
   });
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('decideCollectionApprovalAction', error, 'Approval update failed.'),
+    };
+  }
 
   revalidateCollectionDependents();
   return {

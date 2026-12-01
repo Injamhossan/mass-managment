@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthHouseContext } from '@/lib/data/queries';
+import { handleSafeError, isValidUuid } from '@/lib/security/errors';
 import {
   assignMemberAccountSchema,
   memberFormSchema,
@@ -57,7 +58,7 @@ export async function addMemberAction(input: MemberFormInput): Promise<ActionRes
       error:
         error?.code === '23505'
           ? 'A member with this email already exists in your house.'
-          : error?.message ?? 'Failed to add member',
+          : handleSafeError('addMemberAction', error, 'Failed to add member.'),
     };
   }
 
@@ -82,6 +83,7 @@ export async function updateMemberAction(
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can edit member details' };
   }
+  if (!isValidUuid(memberId)) return { success: false, error: 'Invalid member ID' };
 
   const parsed = memberFormSchema.safeParse(input);
   if (!parsed.success) {
@@ -100,14 +102,24 @@ export async function updateMemberAction(
     .eq('id', memberId)
     .eq('house_id', ctx.house.id);
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('updateMemberAction', error, 'Failed to update member.'),
+    };
+  }
 
   if (parsed.data.email !== undefined) {
     const res = await supabase.rpc('assign_member_account', {
       p_member_id: memberId,
       p_email: parsed.data.email.trim().toLowerCase(),
     });
-    if (res.error) return { success: false, error: res.error.message };
+    if (res.error) {
+      return {
+        success: false,
+        error: handleSafeError('updateMemberAction.assignAccount', res.error, 'Failed to link email.'),
+      };
+    }
   }
 
   revalidateMemberViews();
@@ -134,7 +146,12 @@ export async function assignMemberAccountAction(
     p_email: parsed.data.email,
   });
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('assignMemberAccountAction', error, 'Failed to assign account.'),
+    };
+  }
 
   revalidateMemberViews();
   return {
@@ -154,6 +171,7 @@ export async function toggleMemberStatusAction(
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can change member status' };
   }
+  if (!isValidUuid(memberId)) return { success: false, error: 'Invalid member ID' };
 
   const supabase = await createClient();
   const { data: target } = await supabase
@@ -177,7 +195,12 @@ export async function toggleMemberStatusAction(
     .eq('id', memberId)
     .eq('house_id', ctx.house.id);
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('toggleMemberStatusAction', error, 'Failed to update member status.'),
+    };
+  }
 
   revalidateMemberViews();
   return {
@@ -192,13 +215,19 @@ export async function removeMemberAction(memberId: string): Promise<ActionResult
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can remove members' };
   }
+  if (!isValidUuid(memberId)) return { success: false, error: 'Invalid member ID' };
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('remove_house_member', {
     p_member_id: memberId,
   });
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('removeMemberAction', error, 'Failed to remove member.'),
+    };
+  }
 
   revalidateMemberViews();
   const result = data as { message?: string } | null;
@@ -214,6 +243,7 @@ export async function setMemberRoleAction(
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only a House Admin can manage admin permissions' };
   }
+  if (!isValidUuid(memberId)) return { success: false, error: 'Invalid member ID' };
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('set_member_role', {
@@ -221,7 +251,12 @@ export async function setMemberRoleAction(
     p_new_role: nextRole,
   });
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('setMemberRoleAction', error, 'Failed to update member role.'),
+    };
+  }
 
   revalidatePath('/', 'layout');
   revalidateMemberViews();
@@ -242,13 +277,19 @@ export async function transferHouseAdminAction(
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only a House Admin can transfer admin power' };
   }
+  if (!isValidUuid(targetMemberId)) return { success: false, error: 'Invalid member ID' };
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('transfer_house_admin', {
     p_target_member_id: targetMemberId,
   });
 
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    return {
+      success: false,
+      error: handleSafeError('transferHouseAdminAction', error, 'Failed to transfer admin power.'),
+    };
+  }
 
   revalidatePath('/', 'layout');
   revalidateMemberViews();
