@@ -75,6 +75,7 @@ function makeCollection(
     payment_method: 'cash',
     transaction_ref: null,
     note: null,
+    receipt_url: null,
     status: 'approved',
     recorded_by: 'u1',
     approved_by: 'u1',

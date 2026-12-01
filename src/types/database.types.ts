@@ -13,7 +13,7 @@ export type PeriodStatus = 'open' | 'closed';
 export type MealType = 'breakfast' | 'lunch' | 'dinner';
 export type MealQuantity = 0 | 0.5 | 1 | 1.5 | 2;
 export type PaymentSource = 'personal' | 'common_fund';
-export type PaymentMethod = 'cash' | 'bank' | 'touch_n_go' | 'other';
+export type PaymentMethod = 'cash' | 'bkash' | 'nagad' | 'rocket' | 'bank' | 'other';
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
 export type SettlementStatus = 'to_pay' | 'to_receive' | 'settled';
 
@@ -343,6 +343,7 @@ export type Database = {
           payment_method: PaymentMethod;
           transaction_ref: string | null;
           note: string | null;
+          receipt_url: string | null;
           recorded_by: string | null;
           status: ApprovalStatus;
           rejection_reason: string | null;
@@ -361,6 +362,7 @@ export type Database = {
           payment_method: PaymentMethod;
           transaction_ref?: string | null;
           note?: string | null;
+          receipt_url?: string | null;
           recorded_by?: string | null;
           status?: ApprovalStatus;
           rejection_reason?: string | null;
@@ -376,6 +378,7 @@ export type Database = {
           payment_method?: PaymentMethod;
           transaction_ref?: string | null;
           note?: string | null;
+          receipt_url?: string | null;
           status?: ApprovalStatus;
           rejection_reason?: string | null;
           approved_by?: string | null;

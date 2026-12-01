@@ -14,7 +14,9 @@ export const expenseFormSchema = z
     purchasedByMemberId: z.string().uuid('Select who purchased the items'),
     paymentSource: z.enum(['personal', 'common_fund']),
     paidByMemberId: z.string().uuid().nullable().optional(),
-    paymentMethod: z.enum(['cash', 'bank', 'touch_n_go', 'other']).default('cash'),
+    paymentMethod: z
+      .enum(['cash', 'bkash', 'nagad', 'rocket', 'bank', 'other'])
+      .default('cash'),
     isMealRelated: z.boolean().default(true),
     description: z.string().trim().max(500).optional().or(z.literal('')),
     receiptUrl: z.string().trim().max(500).nullable().optional(),

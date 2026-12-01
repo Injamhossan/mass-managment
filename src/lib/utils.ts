@@ -33,15 +33,19 @@ export const PAYMENT_METHODS: ReadonlyArray<{
   label: string;
 }> = [
   { value: 'cash', label: 'Cash' },
+  { value: 'bkash', label: 'bKash' },
+  { value: 'nagad', label: 'Nagad' },
+  { value: 'rocket', label: 'Rocket' },
   { value: 'bank', label: 'Bank Transfer' },
-  { value: 'touch_n_go', label: "Touch 'n Go" },
   { value: 'other', label: 'Other' },
 ];
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cash: 'Cash',
+  bkash: 'bKash',
+  nagad: 'Nagad',
+  rocket: 'Rocket',
   bank: 'Bank Transfer',
-  touch_n_go: "Touch 'n Go",
   other: 'Other',
 };
 
@@ -51,9 +55,7 @@ export const CURRENCIES: ReadonlyArray<{
   name: string;
 }> = [
   { code: 'BDT', symbol: '৳', name: 'Bangladeshi Taka (BDT ৳)' },
-  { code: 'MYR', symbol: 'RM', name: 'Malaysian Ringgit (RM)' },
   { code: 'USD', symbol: '$', name: 'US Dollar ($)' },
-  { code: 'SGD', symbol: 'S$', name: 'Singapore Dollar (S$)' },
   { code: 'INR', symbol: '₹', name: 'Indian Rupee (₹)' },
   { code: 'GBP', symbol: '£', name: 'British Pound (£)' },
   { code: 'EUR', symbol: '€', name: 'Euro (€)' },

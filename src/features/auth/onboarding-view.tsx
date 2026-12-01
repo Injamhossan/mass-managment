@@ -126,7 +126,7 @@ export function OnboardingView({ userEmail }: { userEmail: string }) {
                     <Input
                       id="houseName"
                       required
-                      placeholder="e.g. Sunway Bachelor Mess Block B"
+                      placeholder="e.g. Uttara Sector 7 Bachelor Mess"
                       value={houseName}
                       onChange={(e) => setHouseName(e.target.value)}
                     />
@@ -136,7 +136,7 @@ export function OnboardingView({ userEmail }: { userEmail: string }) {
                     <Label htmlFor="address">Address (Optional)</Label>
                     <Input
                       id="address"
-                      placeholder="e.g. Unit 12-04, Bandar Sunway"
+                      placeholder="e.g. House 14, Road 5, Dhanmondi, Dhaka"
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                     />

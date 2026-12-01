@@ -648,6 +648,8 @@ export function SettingsView({
                   <Label htmlFor="pPhone">Phone</Label>
                   <Input
                     id="pPhone"
+                    type="tel"
+                    placeholder="+880 1712-345678"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                   />

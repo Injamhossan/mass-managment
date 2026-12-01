@@ -79,7 +79,7 @@ describe('Member Receipt PDF Renderer', () => {
 
   test('getPdfCurrencyLabel falls back to ISO code for non-ASCII symbols like ৳', () => {
     expect(getPdfCurrencyLabel({ currency_symbol: '৳', currency_code: 'BDT' })).toBe('BDT');
-    expect(getPdfCurrencyLabel({ currency_symbol: 'RM', currency_code: 'MYR' })).toBe('RM');
+    expect(getPdfCurrencyLabel({ currency_symbol: 'TK', currency_code: 'BDT' })).toBe('TK');
     expect(getPdfCurrencyLabel({ currency_symbol: '$', currency_code: 'USD' })).toBe('$');
   });
 
@@ -169,9 +169,10 @@ describe('Member Receipt PDF Renderer', () => {
         member_name: 'Arif Rahman',
         amount: '2000.00',
         collection_date: '2026-12-01',
-        payment_method: 'cash',
+        payment_method: 'bkash',
         transaction_ref: 'TXN-1001',
         note: 'Advance deposit',
+        receipt_url: null,
         status: 'approved',
         recorded_by: 'u1',
         approved_by: 'u1',

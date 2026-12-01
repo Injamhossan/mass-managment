@@ -5,7 +5,6 @@ import { useMemo, useState, useTransition } from 'react';
 import {
   Check,
   Clock,
-  ExternalLink,
   Landmark,
   Pencil,
   Plus,
@@ -13,7 +12,6 @@ import {
   Search,
   ShoppingBasket,
   Trash2,
-  Upload,
   User,
   X,
 } from 'lucide-react';
@@ -28,7 +26,6 @@ import {
   deleteExpenseAction,
   updateExpenseAction,
 } from '@/actions/expense.actions';
-import { createClient } from '@/lib/supabase/client';
 import { clampDateToPeriod, formatDisplayDate } from '@/lib/date';
 import { formatCurrency } from '@/lib/currency';
 import { PAYMENT_METHOD_LABELS, PAYMENT_METHODS } from '@/lib/utils';
@@ -36,6 +33,11 @@ import { PageHeader, PeriodLockBanner } from '@/components/shared/page-header';
 import { StatCard } from '@/components/shared/stat-card';
 import { ApprovalBadge } from '@/components/shared/status-badge';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import {
+  ReceiptPreviewDialog,
+  ReceiptUploadField,
+  useReceiptPreview,
+} from '@/components/shared/receipt-upload';
 import { CategoryBreakdownChart } from '@/components/charts/financial-charts';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
@@ -126,7 +128,11 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
   const [deleteTarget, setDeleteTarget] = useState<ExpenseWithRelations | null>(null);
 
   // Receipt preview dialog
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const {
+    preview: receiptPreview,
+    openReceipt: openReceiptPreview,
+    closeReceipt: closeReceiptPreview,
+  } = useReceiptPreview();
 
   const pendingExpenses = useMemo(
     () => expenses.filter((e) => e.status === 'pending'),
@@ -188,60 +194,6 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
     setCategoryId(nextCatId);
     const cat = categories.find((c) => c.id === nextCatId);
     if (cat) setIsMealRelated(cat.is_meal_related);
-  };
-
-  const handleReceiptUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const allowedMimeToExt: Record<string, string> = {
-      'image/jpeg': 'jpg',
-      'image/png': 'png',
-      'image/webp': 'webp',
-      'application/pdf': 'pdf',
-    };
-    const safeExt = allowedMimeToExt[file.type];
-    if (!safeExt) {
-      toast.error('Only JPG, PNG, WebP, or PDF receipts are allowed');
-      e.target.value = '';
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Receipt file must be under 5 MB');
-      e.target.value = '';
-      return;
-    }
-    setUploadingReceipt(true);
-    try {
-      const supabase = createClient();
-      const uniqueToken =
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `${Date.now()}`;
-      const storagePath = `${ctx.house.id}/${period.id}/${Date.now()}-${uniqueToken}.${safeExt}`;
-      const { error } = await supabase.storage
-        .from('receipts')
-        .upload(storagePath, file, { upsert: false, contentType: file.type });
-      if (error) throw error;
-      setReceiptPath(storagePath);
-      toast.success('Receipt attached');
-    } catch {
-      toast.error('Failed to upload receipt file. Please try again.');
-    } finally {
-      setUploadingReceipt(false);
-    }
-  };
-
-  const openReceiptPreview = async (path: string) => {
-    try {
-      const supabase = createClient();
-      const { data, error } = await supabase.storage
-        .from('receipts')
-        .createSignedUrl(path, 300);
-      if (error || !data?.signedUrl) throw error ?? new Error('Unable to load receipt');
-      setPreviewUrl(data.signedUrl);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not load receipt');
-    }
   };
 
   const handleSubmitExpense = (e: React.FormEvent) => {
@@ -986,24 +938,16 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="expReceipt">Receipt Image / PDF (Optional, max 5MB)</Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  id="expReceipt"
-                  type="file"
-                  accept="image/*,application/pdf"
-                  disabled={uploadingReceipt}
-                  onChange={handleReceiptUpload}
-                />
-                {uploadingReceipt && <Spinner className="h-4 w-4  shrink-0"/>}
-              </div>
-              {receiptPath && (
-                <p className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-                  <Upload className="h-3 w-3" /> Receipt attached and stored securely.
-                </p>
-              )}
-            </div>
+            <ReceiptUploadField
+              id="expReceipt"
+              label="Bazar Receipt Picture / PDF (Optional, max 8 MB)"
+              periodId={period.id}
+              kind="expenses"
+              value={receiptPath}
+              onChange={setReceiptPath}
+              onUploadingChange={setUploadingReceipt}
+              onPreviewPath={(p) => openReceiptPreview(p, 'Expense Receipt')}
+            />
 
             <DialogFooter>
               <Button
@@ -1059,34 +1003,10 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
       </Dialog>
 
       {/* Receipt Lightbox */}
-      <Dialog
-        open={Boolean(previewUrl)}
-        onOpenChange={(open) => !open && setPreviewUrl(null)}
-      >
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Attached Receipt</DialogTitle>
-          </DialogHeader>
-          {previewUrl && (
-            <div className="space-y-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={previewUrl}
-                alt="Expense receipt"
-                className="w-full max-h-[65vh] object-contain rounded-lg border border-border"
-              />
-              <div className="flex justify-end">
-                <Button asChild variant="outline" size="sm">
-                  <a href={previewUrl} target="_blank" rel="noreferrer">
-                    <ExternalLink className="h-4 w-4" />
-                    Open Original
-                  </a>
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <ReceiptPreviewDialog
+        preview={receiptPreview}
+        onClose={closeReceiptPreview}
+      />
 
       {/* Delete Expense Confirmation */}
       <ConfirmDialog

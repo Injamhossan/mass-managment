@@ -62,7 +62,29 @@ describe('Zod Validation Schemas', () => {
     expect(validCommon.success).toBe(true);
   });
 
-  test('collectionFormSchema rejects non-positive amounts and impossible dates', () => {
+  test('collectionFormSchema rejects non-positive amounts, impossible dates, and accepts Bangladeshi gateways', () => {
+    for (const method of ['cash', 'bkash', 'nagad', 'rocket', 'bank', 'other'] as const) {
+      expect(
+        collectionFormSchema.safeParse({
+          periodId: UUID_1,
+          memberId: UUID_2,
+          amount: 2500,
+          collectionDate: '2026-12-01',
+          paymentMethod: method,
+        }).success
+      ).toBe(true);
+    }
+
+    expect(
+      collectionFormSchema.safeParse({
+        periodId: UUID_1,
+        memberId: UUID_2,
+        amount: 2500,
+        collectionDate: '2026-12-01',
+        paymentMethod: 'touch_n_go',
+      }).success
+    ).toBe(false);
+
     expect(
       collectionFormSchema.safeParse({
         periodId: UUID_1,
@@ -79,7 +101,7 @@ describe('Zod Validation Schemas', () => {
         memberId: UUID_2,
         amount: 5000,
         collectionDate: '2026-13-45',
-        paymentMethod: 'cash',
+        paymentMethod: 'bkash',
       }).success
     ).toBe(false);
   });

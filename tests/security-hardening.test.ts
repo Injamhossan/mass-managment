@@ -85,8 +85,11 @@ describe('Security Hardening: UUID & Receipt Path Validation', () => {
   });
 
   test('validateReceiptPath allows house-scoped images/PDFs and blocks traversal, SVG/HTML, and cross-house paths', () => {
-    const valid = `${houseId}/${periodId}/1700000000-receipt.jpg`;
+    const valid = `${houseId}/${periodId}/expenses/1700000000-receipt.jpg`;
     expect(validateReceiptPath(valid, houseId)).toBe(valid);
+    expect(validateReceiptPath(`${houseId}/${periodId}/collections/bkash.heic`, houseId)).toBe(
+      `${houseId}/${periodId}/collections/bkash.heic`
+    );
     expect(validateReceiptPath(`${houseId}/${periodId}/bill.pdf`, houseId)).toBe(
       `${houseId}/${periodId}/bill.pdf`
     );

@@ -6,7 +6,7 @@ export function isValidUuid(value: unknown): value is string {
   return uuidSchema.safeParse(value).success;
 }
 
-const ALLOWED_RECEIPT_EXT = /\.(jpe?g|png|webp|pdf)$/i;
+const ALLOWED_RECEIPT_EXT = /\.(jpe?g|png|webp|gif|heic|heif|pdf)$/i;
 
 /**
  * Validates that a Supabase Storage receipt path belongs strictly to the caller's house,

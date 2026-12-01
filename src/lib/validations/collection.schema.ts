@@ -9,9 +9,10 @@ export const collectionFormSchema = z.object({
     .positive('Amount must be greater than zero')
     .max(1000000, 'Amount exceeds maximum limit'),
   collectionDate: z.string().refine(isValidIsoDate, 'Select a valid collection date'),
-  paymentMethod: z.enum(['cash', 'bank', 'touch_n_go', 'other']),
+  paymentMethod: z.enum(['cash', 'bkash', 'nagad', 'rocket', 'bank', 'other']),
   transactionRef: z.string().trim().max(100).optional().or(z.literal('')),
   note: z.string().trim().max(400).optional().or(z.literal('')),
+  receiptUrl: z.string().trim().max(500).nullable().optional(),
 });
 
 export type CollectionFormInput = z.infer<typeof collectionFormSchema>;

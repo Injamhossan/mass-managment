@@ -3,7 +3,11 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthHouseContext } from '@/lib/data/queries';
-import { handleSafeError, isValidUuid } from '@/lib/security/errors';
+import {
+  handleSafeError,
+  isValidUuid,
+  validateReceiptPath,
+} from '@/lib/security/errors';
 import {
   collectionFormSchema,
   type CollectionFormInput,
@@ -39,6 +43,16 @@ export async function createCollectionAction(
   const data = parsed.data;
   const memberId = ctx.isAdmin ? data.memberId : ctx.currentMember.id;
 
+  let safeReceiptPath: string | null = null;
+  try {
+    safeReceiptPath = validateReceiptPath(data.receiptUrl, ctx.house.id);
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Invalid receipt path',
+    };
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.from('collections').insert({
     house_id: ctx.house.id,
@@ -49,6 +63,7 @@ export async function createCollectionAction(
     payment_method: data.paymentMethod,
     transaction_ref: data.transactionRef || null,
     note: data.note || null,
+    receipt_url: safeReceiptPath,
     recorded_by: ctx.userId,
     status: ctx.isAdmin ? 'approved' : 'pending',
     approved_by: ctx.isAdmin ? ctx.userId : null,
@@ -109,6 +124,18 @@ export async function updateCollectionAction(
   }
 
   const data = parsed.data;
+  let updatedReceiptPath = existing.receipt_url;
+  if (data.receiptUrl !== undefined) {
+    try {
+      updatedReceiptPath = validateReceiptPath(data.receiptUrl, ctx.house.id);
+    } catch (err) {
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : 'Invalid receipt path',
+      };
+    }
+  }
+
   const { error } = await supabase
     .from('collections')
     .update({
@@ -118,6 +145,7 @@ export async function updateCollectionAction(
       payment_method: data.paymentMethod,
       transaction_ref: data.transactionRef || null,
       note: data.note || null,
+      receipt_url: updatedReceiptPath,
     })
     .eq('id', collectionId)
     .eq('house_id', ctx.house.id);

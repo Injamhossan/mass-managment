@@ -9,6 +9,7 @@ import {
   Landmark,
   Pencil,
   Plus,
+  Receipt,
   Search,
   Trash2,
   Wallet,
@@ -35,6 +36,11 @@ import {
   SettlementBadge,
 } from '@/components/shared/status-badge';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import {
+  ReceiptPreviewDialog,
+  ReceiptUploadField,
+  useReceiptPreview,
+} from '@/components/shared/receipt-upload';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -105,11 +111,18 @@ export function CollectionManager({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [transactionRef, setTransactionRef] = useState('');
   const [note, setNote] = useState('');
+  const [receiptPath, setReceiptPath] = useState<string | null>(null);
+  const [uploadingReceipt, setUploadingReceipt] = useState(false);
 
-  // Reject & Delete dialogs
+  // Reject, Delete & Receipt Preview dialogs
   const [rejectTarget, setRejectTarget] = useState<CollectionWithRelations | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<CollectionWithRelations | null>(null);
+  const {
+    preview: receiptPreview,
+    openReceipt: openReceiptPreview,
+    closeReceipt: closeReceiptPreview,
+  } = useReceiptPreview();
 
   const pendingCollections = useMemo(
     () => collections.filter((c) => c.status === 'pending'),
@@ -142,6 +155,7 @@ export function CollectionManager({
     setPaymentMethod('cash');
     setTransactionRef('');
     setNote('');
+    setReceiptPath(null);
     setFormOpen(true);
   };
 
@@ -153,6 +167,7 @@ export function CollectionManager({
     setPaymentMethod(col.payment_method);
     setTransactionRef(col.transaction_ref ?? '');
     setNote(col.note ?? '');
+    setReceiptPath(col.receipt_url ?? null);
     setFormOpen(true);
   };
 
@@ -167,6 +182,7 @@ export function CollectionManager({
         paymentMethod,
         transactionRef,
         note,
+        receiptUrl: receiptPath,
       };
       const res = editing
         ? await updateCollectionAction(editing.id, payload)
@@ -225,7 +241,7 @@ export function CollectionManager({
     <div className="space-y-6">
       <PageHeader
         title={`Money Collections – ${period.label}`}
-        description="Track member deposits into the house fund via Cash, Bank Transfer, Touch 'n Go, or Other."
+        description="Track member deposits into the house fund via Cash, bKash, Nagad, Rocket, Bank Transfer, or Other — with optional payment screenshots."
         actions={
           !isClosed ? (
             <Button onClick={openAddDialog}>
@@ -310,10 +326,25 @@ export function CollectionManager({
                     {col.note ? ` • ${col.note}` : ''}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="mr-2 font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
                     {formatCurrency(col.amount, sym)}
                   </span>
+                  {col.receipt_url && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        openReceiptPreview(
+                          col.receipt_url!,
+                          `Payment Receipt — ${col.member_name}`
+                        )
+                      }
+                    >
+                      <Receipt className="h-3.5 w-3.5" />
+                      Receipt
+                    </Button>
+                  )}
                   {ctx.isAdmin && !isClosed && (
                     <>
                       <Button
@@ -576,27 +607,47 @@ export function CollectionManager({
                         Rejected: {col.rejection_reason}
                       </p>
                     )}
-                    {canModify && (
-                      <div className="flex justify-end gap-1.5 pt-1">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-8 text-xs"
-                          onClick={() => openEditDialog(col)}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                          Edit
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 text-xs text-destructive"
-                          disabled={isPending}
-                          onClick={() => handleDelete(col)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Delete
-                        </Button>
+                    {(canModify || col.receipt_url) && (
+                      <div className="flex flex-wrap justify-end gap-1.5 pt-1">
+                        {col.receipt_url && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 text-xs"
+                            onClick={() =>
+                              openReceiptPreview(
+                                col.receipt_url!,
+                                `Payment Receipt — ${col.member_name}`
+                              )
+                            }
+                          >
+                            <Receipt className="h-3.5 w-3.5" />
+                            Receipt
+                          </Button>
+                        )}
+                        {canModify && (
+                          <>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-8 text-xs"
+                              onClick={() => openEditDialog(col)}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Edit
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 text-xs text-destructive"
+                              disabled={isPending}
+                              onClick={() => handleDelete(col)}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Delete
+                            </Button>
+                          </>
+                        )}
                       </div>
                     )}
                   </div>
@@ -616,7 +667,7 @@ export function CollectionManager({
                 <TableHead>Reference / Note</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
-                {!isClosed && <TableHead className="text-right">Actions</TableHead>}
+                <TableHead className="text-right">Receipt / Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -665,10 +716,25 @@ export function CollectionManager({
                       <TableCell className="text-right font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                         {formatCurrency(col.amount, sym)}
                       </TableCell>
-                      {!isClosed && (
-                        <TableCell className="text-right">
+                      <TableCell className="text-right">
+                        <div className="inline-flex items-center gap-1">
+                          {col.receipt_url && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() =>
+                                openReceiptPreview(
+                                  col.receipt_url!,
+                                  `Payment Receipt — ${col.member_name}`
+                                )
+                              }
+                              title="View payment receipt"
+                            >
+                              <Receipt className="h-4 w-4 text-primary" />
+                            </Button>
+                          )}
                           {canModify && (
-                            <div className="inline-flex items-center gap-1">
+                            <>
                               <Button
                                 variant="ghost"
                                 size="icon"
@@ -686,10 +752,10 @@ export function CollectionManager({
                               >
                                 <Trash2 className="h-4 w-4 text-destructive" />
                               </Button>
-                            </div>
+                            </>
                           )}
-                        </TableCell>
-                      )}
+                        </div>
+                      </TableCell>
                     </TableRow>
                   );
                 })
@@ -786,10 +852,10 @@ export function CollectionManager({
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="colRef">Transaction Reference (Optional)</Label>
+                <Label htmlFor="colRef">Transaction ID / Ref (Optional)</Label>
                 <Input
                   id="colRef"
-                  placeholder="e.g. TNG-982341"
+                  placeholder="e.g. TrxID 9K82A7B1C"
                   value={transactionRef}
                   onChange={(e) => setTransactionRef(e.target.value)}
                 />
@@ -807,6 +873,17 @@ export function CollectionManager({
               />
             </div>
 
+            <ReceiptUploadField
+              id="colReceipt"
+              label="Payment Screenshot / Slip (Optional, max 8 MB)"
+              periodId={period.id}
+              kind="collections"
+              value={receiptPath}
+              onChange={setReceiptPath}
+              onUploadingChange={setUploadingReceipt}
+              onPreviewPath={(p) => openReceiptPreview(p, 'Payment Receipt')}
+            />
+
             <DialogFooter>
               <Button
                 type="button"
@@ -815,7 +892,7 @@ export function CollectionManager({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending}>
+              <Button type="submit" disabled={isPending || uploadingReceipt}>
                 {isPending && <Spinner className="h-4 w-4"/>}
                 {editing ? 'Save Changes' : ctx.isAdmin ? 'Record & Approve' : 'Submit Payment'}
               </Button>
@@ -859,6 +936,12 @@ export function CollectionManager({
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Receipt Lightbox */}
+      <ReceiptPreviewDialog
+        preview={receiptPreview}
+        onClose={closeReceiptPreview}
+      />
 
       {/* Delete Payment Confirmation */}
       <ConfirmDialog
