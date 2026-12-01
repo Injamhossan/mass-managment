@@ -34,6 +34,7 @@ import {
   ApprovalBadge,
   SettlementBadge,
 } from '@/components/shared/status-badge';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -105,9 +106,10 @@ export function CollectionManager({
   const [transactionRef, setTransactionRef] = useState('');
   const [note, setNote] = useState('');
 
-  // Reject dialog
+  // Reject & Delete dialogs
   const [rejectTarget, setRejectTarget] = useState<CollectionWithRelations | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<CollectionWithRelations | null>(null);
 
   const pendingCollections = useMemo(
     () => collections.filter((c) => c.status === 'pending'),
@@ -205,11 +207,17 @@ export function CollectionManager({
   };
 
   const handleDelete = (col: CollectionWithRelations) => {
-    if (!window.confirm(`Delete payment of ${formatCurrency(col.amount, sym)}?`)) return;
+    setDeleteTarget(col);
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    const targetId = deleteTarget.id;
     startTransition(async () => {
-      const res = await deleteCollectionAction(col.id);
+      const res = await deleteCollectionAction(targetId);
       if (!res.success) toast.error(res.error ?? 'Delete failed');
       else toast.success('Collection deleted');
+      setDeleteTarget(null);
     });
   };
 
@@ -851,6 +859,38 @@ export function CollectionManager({
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Delete Payment Confirmation */}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="Delete Payment?"
+        description="This deposit record will be permanently removed and member balances will recalculate immediately."
+        details={
+          deleteTarget
+            ? [
+                { label: 'Member', value: deleteTarget.member_name },
+                {
+                  label: 'Amount',
+                  value: formatCurrency(deleteTarget.amount, sym),
+                  highlight: true,
+                },
+                {
+                  label: 'Date',
+                  value: formatDisplayDate(deleteTarget.collection_date),
+                },
+                {
+                  label: 'Method',
+                  value: PAYMENT_METHOD_LABELS[deleteTarget.payment_method],
+                },
+              ]
+            : undefined
+        }
+        confirmLabel="Delete Payment"
+        tone="destructive"
+        loading={isPending}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

@@ -15,6 +15,7 @@ import {
 import { toast } from 'sonner';
 import type { PeriodFullDataset } from '@/lib/data/queries';
 import type { AuthHouseContext } from '@/types/member.types';
+import type { MealEntryWithMember } from '@/types/meal.types';
 import type { MealQuantity, MealType } from '@/types/database.types';
 import {
   deleteMealEntryAction,
@@ -24,6 +25,7 @@ import { clampDateToPeriod, formatDisplayDate, getPeriodDays } from '@/lib/date'
 import { formatCurrency, formatMeals } from '@/lib/currency';
 import { cn, MEAL_QUANTITIES } from '@/lib/utils';
 import { PageHeader, PeriodLockBanner } from '@/components/shared/page-header';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { StatCard } from '@/components/shared/stat-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -73,6 +75,7 @@ export function MealManager({ ctx, dataset, defaultDate }: MealManagerProps) {
     clampDateToPeriod(defaultDate, period)
   );
   const [isPending, startTransition] = useTransition();
+  const [deleteTarget, setDeleteTarget] = useState<MealEntryWithMember | null>(null);
 
   // History filters
   const [filterMember, setFilterMember] = useState('all');
@@ -175,12 +178,18 @@ export function MealManager({ ctx, dataset, defaultDate }: MealManagerProps) {
     });
   };
 
-  const handleDeleteEntry = (entryId: string) => {
-    if (!window.confirm('Delete this meal entry?')) return;
+  const handleDeleteEntry = (entry: MealEntryWithMember) => {
+    setDeleteTarget(entry);
+  };
+
+  const confirmDeleteEntry = () => {
+    if (!deleteTarget) return;
+    const targetId = deleteTarget.id;
     startTransition(async () => {
-      const res = await deleteMealEntryAction(entryId);
+      const res = await deleteMealEntryAction(targetId);
       if (!res.success) toast.error(res.error ?? 'Could not delete entry');
       else toast.success('Meal entry deleted');
+      setDeleteTarget(null);
     });
   };
 
@@ -824,7 +833,7 @@ export function MealManager({ ctx, dataset, defaultDate }: MealManagerProps) {
                               variant="ghost"
                               size="icon"
                               disabled={isPending}
-                              onClick={() => handleDeleteEntry(entry.id)}
+                              onClick={() => handleDeleteEntry(entry)}
                               title="Delete meal entry"
                             >
                               <Trash2 className="h-4 w-4 text-destructive" />
@@ -889,7 +898,7 @@ export function MealManager({ ctx, dataset, defaultDate }: MealManagerProps) {
                                     variant="ghost"
                                     size="icon"
                                     disabled={isPending}
-                                    onClick={() => handleDeleteEntry(entry.id)}
+                                    onClick={() => handleDeleteEntry(entry)}
                                     title="Delete meal entry"
                                   >
                                     <Trash2 className="h-4 w-4 text-destructive" />
@@ -908,6 +917,37 @@ export function MealManager({ ctx, dataset, defaultDate }: MealManagerProps) {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Delete Meal Entry Confirmation */}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="Delete Meal Entry?"
+        description="This meal entry will be removed from the monthly meal count and meal rate calculation."
+        details={
+          deleteTarget
+            ? [
+                { label: 'Member', value: deleteTarget.member_name },
+                { label: 'Date', value: formatDisplayDate(deleteTarget.meal_date) },
+                {
+                  label: 'Meal',
+                  value:
+                    deleteTarget.meal_type.charAt(0).toUpperCase() +
+                    deleteTarget.meal_type.slice(1),
+                },
+                {
+                  label: 'Quantity',
+                  value: `${formatMeals(deleteTarget.quantity)} meal`,
+                  highlight: true,
+                },
+              ]
+            : undefined
+        }
+        confirmLabel="Delete Meal"
+        tone="destructive"
+        loading={isPending}
+        onConfirm={confirmDeleteEntry}
+      />
     </div>
   );
 }

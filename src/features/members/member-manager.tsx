@@ -34,6 +34,7 @@ import { regenerateInviteCodeAction } from '@/actions/house.actions';
 import { formatDisplayDate, getTodayISO } from '@/lib/date';
 import { getInitials } from '@/lib/utils';
 import { PageHeader } from '@/components/shared/page-header';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { MemberStatusBadge, RoleBadge } from '@/components/shared/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -88,6 +89,14 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
 
   // Admin Power Delegation / Transfer dialog
   const [powerTarget, setPowerTarget] = useState<HouseMemberRow | null>(null);
+
+  // Confirmation dialog for transfer, revoke, or remove actions
+  const [confirmAction, setConfirmAction] = useState<
+    | { kind: 'transfer'; member: HouseMemberRow }
+    | { kind: 'revoke'; member: HouseMemberRow }
+    | { kind: 'remove'; member: HouseMemberRow }
+    | null
+  >(null);
 
   const activeCount = members.filter((m) => m.status === 'active').length;
   const linkedCount = members.filter((m) => Boolean(m.user_id)).length;
@@ -163,37 +172,13 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
 
   const handleTransferAdmin = () => {
     if (!powerTarget) return;
-    if (
-      !window.confirm(
-        `Transfer House Admin power to ${powerTarget.display_name}? Your own account will become a normal member immediately.`
-      )
-    ) {
-      return;
-    }
-    startTransition(async () => {
-      const res = await transferHouseAdminAction(powerTarget.id);
-      if (!res.success) {
-        toast.error(res.error ?? 'Failed to transfer admin power');
-        return;
-      }
-      toast.success(res.message ?? 'Admin power transferred');
-      setPowerTarget(null);
-    });
+    const target = powerTarget;
+    setPowerTarget(null);
+    setConfirmAction({ kind: 'transfer', member: target });
   };
 
   const handleRevokeAdmin = (m: HouseMemberRow) => {
-    if (
-      !window.confirm(
-        `Revoke Admin power from ${m.display_name} and change them back to Normal Member?`
-      )
-    ) {
-      return;
-    }
-    startTransition(async () => {
-      const res = await setMemberRoleAction(m.id, 'member');
-      if (!res.success) toast.error(res.error ?? 'Failed to revoke admin power');
-      else toast.success(res.message ?? 'Admin power revoked');
-    });
+    setConfirmAction({ kind: 'revoke', member: m });
   };
 
   const handleToggleStatus = (m: HouseMemberRow) => {
@@ -206,17 +191,27 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
   };
 
   const handleRemove = (m: HouseMemberRow) => {
-    if (
-      !window.confirm(
-        `Remove ${m.display_name}? If they have historical meal/financial records, they will be safely deactivated instead of deleted to protect accounting integrity.`
-      )
-    ) {
-      return;
-    }
+    setConfirmAction({ kind: 'remove', member: m });
+  };
+
+  const executeConfirmedAction = () => {
+    if (!confirmAction) return;
+    const current = confirmAction;
     startTransition(async () => {
-      const res = await removeMemberAction(m.id);
-      if (!res.success) toast.error(res.error ?? 'Action failed');
-      else toast.success(res.message ?? 'Member updated');
+      if (current.kind === 'transfer') {
+        const res = await transferHouseAdminAction(current.member.id);
+        if (!res.success) toast.error(res.error ?? 'Failed to transfer admin power');
+        else toast.success(res.message ?? 'Admin power transferred');
+      } else if (current.kind === 'revoke') {
+        const res = await setMemberRoleAction(current.member.id, 'member');
+        if (!res.success) toast.error(res.error ?? 'Failed to revoke admin power');
+        else toast.success(res.message ?? 'Admin power revoked');
+      } else {
+        const res = await removeMemberAction(current.member.id);
+        if (!res.success) toast.error(res.error ?? 'Action failed');
+        else toast.success(res.message ?? 'Member updated');
+      }
+      setConfirmAction(null);
     });
   };
 
@@ -818,6 +813,81 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Member Action Confirmation Dialog (Transfer Admin / Revoke Admin / Remove Member) */}
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        onOpenChange={(open) => !open && setConfirmAction(null)}
+        title={
+          confirmAction?.kind === 'transfer'
+            ? 'Transfer House Admin?'
+            : confirmAction?.kind === 'revoke'
+              ? 'Revoke Admin Power?'
+              : 'Remove Member?'
+        }
+        description={
+          confirmAction?.kind === 'transfer'
+            ? `${confirmAction.member.display_name} will immediately become House Admin, and your account will switch to Normal Member.`
+            : confirmAction?.kind === 'revoke'
+              ? `${confirmAction.member.display_name} will lose admin privileges and return to a Normal Member role.`
+              : `If ${confirmAction?.member.display_name ?? 'this member'} has historical meal or financial records, they will be safely deactivated instead of deleted to protect accounting integrity.`
+        }
+        details={
+          confirmAction
+            ? confirmAction.kind === 'transfer'
+              ? [
+                  {
+                    label: 'New Admin',
+                    value: confirmAction.member.display_name,
+                    highlight: true,
+                  },
+                  { label: 'Your New Role', value: 'Normal Member' },
+                ]
+              : confirmAction.kind === 'revoke'
+                ? [
+                    {
+                      label: 'Member',
+                      value: confirmAction.member.display_name,
+                      highlight: true,
+                    },
+                    { label: 'New Role', value: 'Normal Member' },
+                  ]
+                : [
+                    {
+                      label: 'Member',
+                      value: confirmAction.member.display_name,
+                      highlight: true,
+                    },
+                    {
+                      label: 'Current Role',
+                      value:
+                        confirmAction.member.role === 'admin'
+                          ? 'House Admin'
+                          : 'Normal Member',
+                    },
+                  ]
+            : undefined
+        }
+        confirmLabel={
+          confirmAction?.kind === 'transfer'
+            ? 'Transfer Admin'
+            : confirmAction?.kind === 'revoke'
+              ? 'Revoke Power'
+              : 'Remove Member'
+        }
+        tone={confirmAction?.kind === 'remove' ? 'destructive' : 'warning'}
+        icon={
+          confirmAction?.kind === 'transfer' ? (
+            <ArrowRightLeft className="h-5 w-5" />
+          ) : confirmAction?.kind === 'revoke' ? (
+            <ShieldOff className="h-5 w-5" />
+          ) : (
+            <Trash2 className="h-5 w-5" />
+          )
+        }
+        loading={isPending}
+        onConfirm={executeConfirmedAction}
+      />
     </div>
   );
 }

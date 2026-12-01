@@ -35,6 +35,7 @@ import { PAYMENT_METHOD_LABELS, PAYMENT_METHODS } from '@/lib/utils';
 import { PageHeader, PeriodLockBanner } from '@/components/shared/page-header';
 import { StatCard } from '@/components/shared/stat-card';
 import { ApprovalBadge } from '@/components/shared/status-badge';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { CategoryBreakdownChart } from '@/components/charts/financial-charts';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
@@ -119,9 +120,10 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
   const [description, setDescription] = useState('');
   const [receiptPath, setReceiptPath] = useState<string | null>(null);
 
-  // Reject dialog
+  // Reject & Delete dialogs
   const [rejectTarget, setRejectTarget] = useState<ExpenseWithRelations | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<ExpenseWithRelations | null>(null);
 
   // Receipt preview dialog
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -291,11 +293,17 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
   };
 
   const handleDelete = (exp: ExpenseWithRelations) => {
-    if (!window.confirm(`Delete expense "${exp.title}"?`)) return;
+    setDeleteTarget(exp);
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    const targetId = deleteTarget.id;
     startTransition(async () => {
-      const res = await deleteExpenseAction(exp.id);
+      const res = await deleteExpenseAction(targetId);
       if (!res.success) toast.error(res.error ?? 'Failed to delete');
       else toast.success('Expense deleted');
+      setDeleteTarget(null);
     });
   };
 
@@ -1067,6 +1075,35 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Delete Expense Confirmation */}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="Delete Expense?"
+        description="This expense record will be permanently removed and the monthly meal rate and balances will update."
+        details={
+          deleteTarget
+            ? [
+                { label: 'Item', value: deleteTarget.title },
+                {
+                  label: 'Amount',
+                  value: formatCurrency(deleteTarget.amount, sym),
+                  highlight: true,
+                },
+                { label: 'Category', value: deleteTarget.category_name },
+                {
+                  label: 'Date',
+                  value: formatDisplayDate(deleteTarget.purchase_date),
+                },
+              ]
+            : undefined
+        }
+        confirmLabel="Delete Expense"
+        tone="destructive"
+        loading={isPending}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }
