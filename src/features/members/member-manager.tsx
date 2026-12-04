@@ -294,9 +294,9 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
           </CardHeader>
         </Card>
       ) : (
-        <Card className="border-blue-200/70 bg-blue-50/40 dark:border-blue-900/50 dark:bg-blue-950/20">
+        <Card className="border-transparent bg-primary/[0.07] shadow-none dark:bg-primary/[0.12]">
           <CardContent className="p-4 flex items-start gap-3 text-sm">
-            <Shield className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
+            <Shield className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             <div className="space-y-0.5">
               <p className="font-semibold text-foreground">
                 Normal Member Access (Read-Only House Controls)
@@ -652,7 +652,7 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
               </Button>
             </div>
 
-            <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 space-y-2 dark:border-amber-900/60 dark:bg-amber-950/20">
+            <div className="rounded-2xl bg-amber-500/[0.08] p-4 space-y-2 dark:bg-amber-400/[0.11]">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm font-semibold">Option 2: Transfer Admin & Step Down</p>
                 <Badge variant="warning">Hand Over</Badge>

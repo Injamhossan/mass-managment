@@ -1,14 +1,11 @@
 'use client';
 
 import { Spinner } from '@/components/ui/spinner';
-import { Fragment, useMemo, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import {
   Building2,
-  ChevronDown,
-  ChevronUp,
   Moon,
   Plus,
-  Shield,
   Sun,
   Tags,
   Trash2,
@@ -16,7 +13,6 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type {
-  AuditLogRow,
   AuthHouseContext,
   MonthlyPeriodRow,
 } from '@/types/member.types';
@@ -33,7 +29,6 @@ import {
   updateProfileAction,
 } from '@/actions/auth.actions';
 import { CURRENCIES, SHARED_EXPENSE_POLICIES } from '@/lib/utils';
-import { formatDisplayDateTime } from '@/lib/date';
 import { useTheme } from '@/providers/theme-provider';
 import { PageHeader } from '@/components/shared/page-header';
 import { Button } from '@/components/ui/button';
@@ -69,14 +64,12 @@ interface SettingsViewProps {
   ctx: AuthHouseContext;
   selectedPeriod: MonthlyPeriodRow;
   categories: ExpenseCategoryRow[];
-  auditLogs: AuditLogRow[];
 }
 
 export function SettingsView({
   ctx,
   selectedPeriod,
   categories,
-  auditLogs,
 }: SettingsViewProps) {
   const [isPending, startTransition] = useTransition();
   const { theme, setTheme } = useTheme();
@@ -99,15 +92,6 @@ export function SettingsView({
   const [phone, setPhone] = useState(ctx.profile.phone ?? '');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-
-  // Audit log filter & expand
-  const [entityFilter, setEntityFilter] = useState('all');
-  const [expandedLogId, setExpandedLogId] = useState<string | null>(null);
-
-  const filteredLogs = useMemo(() => {
-    if (entityFilter === 'all') return auditLogs;
-    return auditLogs.filter((l) => l.entity_type === entityFilter);
-  }, [auditLogs, entityFilter]);
 
   const handleSaveHouse = (e: React.FormEvent) => {
     e.preventDefault();
@@ -185,8 +169,8 @@ export function SettingsView({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Settings & Audit Logs"
-        description="Configure house accounting preferences, expense categories, personal profile, theme, and inspect immutable change history."
+        title="Settings"
+        description="Configure house accounting preferences, expense categories, personal profile, appearance, and password."
       />
 
       <Tabs defaultValue={ctx.isAdmin ? 'house' : 'profile'}>
@@ -199,15 +183,9 @@ export function SettingsView({
             <Tags className="h-4 w-4" />
             Expense Categories
           </TabsTrigger>
-          {ctx.isAdmin && (
-            <TabsTrigger value="audit">
-              <Shield className="h-4 w-4" />
-              Audit Logs ({auditLogs.length})
-            </TabsTrigger>
-          )}
           <TabsTrigger value="profile">
             <User className="h-4 w-4" />
-            Profile & Theme
+            Profile &amp; Theme
           </TabsTrigger>
         </TabsList>
 
@@ -409,220 +387,7 @@ export function SettingsView({
           </Card>
         </TabsContent>
 
-        {/* 3. Admin-Only Audit Logs */}
-        {ctx.isAdmin && (
-          <TabsContent value="audit">
-            <Card>
-              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <CardTitle>Financial & Administrative Audit Logs</CardTitle>
-                  <CardDescription>
-                    Every create, edit, delete, approval, close, and reopen action is
-                    automatically captured at the PostgreSQL database level.
-                  </CardDescription>
-                </div>
-                <Select value={entityFilter} onValueChange={setEntityFilter}>
-                  <SelectTrigger className="w-[170px]">
-                    <SelectValue placeholder="Filter entity" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Events</SelectItem>
-                    <SelectItem value="expense">Expenses</SelectItem>
-                    <SelectItem value="collection">Collections</SelectItem>
-                    <SelectItem value="meal_entry">Meals</SelectItem>
-                    <SelectItem value="period">Monthly Periods</SelectItem>
-                    <SelectItem value="settlement">Settlements</SelectItem>
-                    <SelectItem value="member">Members</SelectItem>
-                    <SelectItem value="house">House Settings</SelectItem>
-                  </SelectContent>
-                </Select>
-              </CardHeader>
-              <CardContent className="p-0">
-                {/* Mobile Audit Log Cards */}
-                <div className="divide-y divide-border md:hidden">
-                  {filteredLogs.length === 0 ? (
-                    <p className="py-10 text-center text-sm text-muted-foreground">
-                      No audit records found.
-                    </p>
-                  ) : (
-                    filteredLogs.map((log) => {
-                      const expanded = expandedLogId === log.id;
-                      return (
-                        <div key={log.id} className="p-4 space-y-2">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="text-sm font-semibold truncate">
-                                {log.actor_name || 'System'}
-                              </p>
-                              <p className="text-[11px] text-muted-foreground">
-                                {formatDisplayDateTime(log.created_at)}
-                              </p>
-                            </div>
-                            <Badge
-                              variant={
-                                log.action.includes('delete') ||
-                                log.action === 'reject'
-                                  ? 'negative'
-                                  : log.action === 'approve' ||
-                                      log.action.includes('create')
-                                    ? 'positive'
-                                    : 'secondary'
-                              }
-                            >
-                              {log.action}
-                            </Badge>
-                          </div>
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="font-mono text-muted-foreground">
-                              {log.entity_type}
-                            </span>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 text-xs"
-                              onClick={() => setExpandedLogId(expanded ? null : log.id)}
-                            >
-                              {expanded ? (
-                                <ChevronUp className="h-3.5 w-3.5" />
-                              ) : (
-                                <ChevronDown className="h-3.5 w-3.5" />
-                              )}
-                              Diff
-                            </Button>
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            {log.reason || 'Automatic database change record'}
-                          </p>
-                          {expanded && (
-                            <div className="space-y-2 pt-2">
-                              <pre className="max-h-40 overflow-auto rounded-lg bg-slate-950 p-2.5 font-mono text-[10px] text-slate-200">
-                                {`OLD: ${log.old_data ? JSON.stringify(log.old_data, null, 2) : 'null'}`}
-                              </pre>
-                              <pre className="max-h-40 overflow-auto rounded-lg bg-slate-950 p-2.5 font-mono text-[10px] text-slate-200">
-                                {`NEW: ${log.new_data ? JSON.stringify(log.new_data, null, 2) : 'null'}`}
-                              </pre>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-
-                {/* Tablet & Desktop Table */}
-                <div className="hidden md:block">
-                  <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Timestamp</TableHead>
-                      <TableHead>Actor</TableHead>
-                      <TableHead>Action</TableHead>
-                      <TableHead>Entity</TableHead>
-                      <TableHead>Reason / Details</TableHead>
-                      <TableHead className="text-right">Diff</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredLogs.length === 0 ? (
-                      <TableRow>
-                        <TableCell
-                          colSpan={6}
-                          className="py-10 text-center text-muted-foreground"
-                        >
-                          No audit records found.
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      filteredLogs.map((log) => {
-                        const expanded = expandedLogId === log.id;
-                        return (
-                          <Fragment key={log.id}>
-                            <TableRow>
-                              <TableCell className="text-xs whitespace-nowrap">
-                                {formatDisplayDateTime(log.created_at)}
-                              </TableCell>
-                              <TableCell className="text-sm font-medium">
-                                {log.actor_name || 'System'}
-                              </TableCell>
-                              <TableCell>
-                                <Badge
-                                  variant={
-                                    log.action.includes('delete') ||
-                                    log.action === 'reject'
-                                      ? 'negative'
-                                      : log.action === 'approve' ||
-                                          log.action.includes('create')
-                                        ? 'positive'
-                                        : 'secondary'
-                                  }
-                                >
-                                  {log.action}
-                                </Badge>
-                              </TableCell>
-                              <TableCell className="text-xs font-mono">
-                                {log.entity_type}
-                              </TableCell>
-                              <TableCell className="text-xs text-muted-foreground max-w-[260px] truncate">
-                                {log.reason || 'Automatic database change record'}
-                              </TableCell>
-                              <TableCell className="text-right">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() =>
-                                    setExpandedLogId(expanded ? null : log.id)
-                                  }
-                                >
-                                  {expanded ? (
-                                    <ChevronUp className="h-4 w-4" />
-                                  ) : (
-                                    <ChevronDown className="h-4 w-4" />
-                                  )}
-                                  JSON
-                                </Button>
-                              </TableCell>
-                            </TableRow>
-                            {expanded && (
-                              <TableRow key={`${log.id}-diff`}>
-                                <TableCell colSpan={6} className="bg-secondary/30 p-4">
-                                  <div className="grid gap-3 md:grid-cols-2">
-                                    <div>
-                                      <p className="mb-1 text-xs font-semibold text-muted-foreground">
-                                        Previous State
-                                      </p>
-                                      <pre className="max-h-48 overflow-auto rounded-lg bg-slate-950 p-3 font-mono text-[11px] text-slate-200">
-                                        {log.old_data
-                                          ? JSON.stringify(log.old_data, null, 2)
-                                          : 'null (new record)'}
-                                      </pre>
-                                    </div>
-                                    <div>
-                                      <p className="mb-1 text-xs font-semibold text-muted-foreground">
-                                        New State
-                                      </p>
-                                      <pre className="max-h-48 overflow-auto rounded-lg bg-slate-950 p-3 font-mono text-[11px] text-slate-200">
-                                        {log.new_data
-                                          ? JSON.stringify(log.new_data, null, 2)
-                                          : 'null (deleted)'}
-                                      </pre>
-                                    </div>
-                                  </div>
-                                </TableCell>
-                              </TableRow>
-                            )}
-                          </Fragment>
-                        );
-                      })
-                    )}
-                  </TableBody>
-                </Table>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        )}
-
-        {/* 4. Profile, Appearance & Security */}
+        {/* 3. Profile, Appearance & Security */}
         <TabsContent value="profile" className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>

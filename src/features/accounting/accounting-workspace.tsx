@@ -182,8 +182,8 @@ export function AccountingWorkspace({ ctx, dataset }: AccountingWorkspaceProps) 
       <Card
         className={
           accounting.isLedgerBalanced
-            ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/60 dark:bg-emerald-950/20'
-            : 'border-amber-200 bg-amber-50/40 dark:border-amber-900/60 dark:bg-amber-950/20'
+            ? 'border-transparent bg-emerald-500/[0.08] shadow-none dark:bg-emerald-400/[0.1]'
+            : 'border-transparent bg-amber-500/[0.1] shadow-none dark:bg-amber-400/[0.12]'
         }
       >
         <CardContent className="p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -556,7 +556,7 @@ export function AccountingWorkspace({ ctx, dataset }: AccountingWorkspaceProps) 
             </DialogDescription>
           </DialogHeader>
           {pendingApprovals > 0 && (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+            <div className="rounded-2xl bg-red-500/[0.09] p-3.5 text-xs text-red-700 dark:bg-red-500/[0.14] dark:text-red-300">
               <strong>{pendingApprovals} pending approval(s)</strong> remain in{' '}
               {period.label}. Please approve or reject all pending expenses and
               collections before closing this month.

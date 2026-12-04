@@ -3,7 +3,14 @@
 import { randomUUID } from 'node:crypto';
 import { createClient as createSupabaseAdminClient, type SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
-import { getAuthHouseContext } from '@/lib/data/queries';
+import {
+  getActiveAuthHouseContext,
+  getHousePlatformControl,
+  getPlatformAdminContext,
+  getPlatformSettings,
+  getUserAccountControl,
+  resolveFeaturePermission,
+} from '@/lib/platform/guards';
 import {
   handleSafeError,
   isValidUuid,
@@ -66,10 +73,30 @@ async function ensureReceiptsBucket(admin: SupabaseClient<Database>): Promise<vo
 export async function uploadReceiptAction(
   formData: FormData
 ): Promise<ActionResult<{ path: string }>> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (ctx.currentMember.status !== 'active') {
     return { success: false, error: 'Only active house members can upload receipts.' };
+  }
+
+  const [settings, platformAdmin, userControl, houseControl] = await Promise.all([
+    getPlatformSettings(),
+    getPlatformAdminContext(),
+    getUserAccountControl(ctx.userId),
+    getHousePlatformControl(ctx.house.id),
+  ]);
+
+  const canUpload = resolveFeaturePermission({
+    globalAllowed: settings.allowReceiptUploads,
+    houseOverride: houseControl?.allow_receipt_uploads_override,
+    userAllowed: userControl?.can_upload_receipts,
+    isPlatformAdmin: Boolean(platformAdmin),
+  });
+  if (!canUpload) {
+    return {
+      success: false,
+      error: 'Receipt uploads are currently disabled by the site administrator.',
+    };
   }
 
   const rate = checkRateLimit(`upload-receipt:${ctx.userId}`, 30, 15 * 60 * 1000);
@@ -191,7 +218,7 @@ export async function uploadReceiptAction(
 export async function getReceiptSignedUrlAction(
   receiptPath: string
 ): Promise<ActionResult<{ url: string; isPdf: boolean }>> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
 
   let safePath: string | null = null;

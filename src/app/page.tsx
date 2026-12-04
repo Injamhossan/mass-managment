@@ -3,22 +3,45 @@ import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { getAuthHouseContext, getCurrentUser } from '@/lib/data/queries';
+import { getPlatformAdminContext, getPlatformSettings } from '@/lib/platform/guards';
+import { PlatformAnnouncementBar } from '@/components/shared/platform-announcement-bar';
 import { SetupRequiredScreen } from '@/components/shared/setup-required';
-import { Skeleton } from '@/components/ui/skeleton';
+import { PageLoader } from '@/components/shared/page-loader';
+import { LandingView } from '@/features/marketing/landing-view';
 
-async function RootRedirector() {
+async function HomeEntry() {
   await connection();
   if (!isSupabaseConfigured()) {
     return <SetupRequiredScreen />;
   }
 
-  const user = await getCurrentUser();
+  const [user, settings] = await Promise.all([
+    getCurrentUser(),
+    getPlatformSettings(),
+  ]);
+
   if (!user) {
-    redirect('/login');
+    return (
+      <>
+        <PlatformAnnouncementBar
+          enabled={settings.announcementEnabled}
+          text={settings.announcementText}
+          tone={settings.announcementTone}
+        />
+        <LandingView isAuthenticated={false} />
+      </>
+    );
   }
 
-  const ctx = await getAuthHouseContext();
+  const [ctx, platformAdmin] = await Promise.all([
+    getAuthHouseContext(),
+    getPlatformAdminContext(),
+  ]);
+
   if (!ctx) {
+    if (platformAdmin) {
+      redirect('/super-admin');
+    }
     redirect('/onboarding');
   }
 
@@ -29,15 +52,12 @@ export default function HomePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center p-8">
-          <div className="w-full max-w-md space-y-4">
-            <Skeleton className="h-10 w-48 mx-auto" />
-            <Skeleton className="h-44 w-full" />
-          </div>
+        <div className="min-h-screen bg-background">
+          <PageLoader />
         </div>
       }
     >
-      <RootRedirector />
+      <HomeEntry />
     </Suspense>
   );
 }

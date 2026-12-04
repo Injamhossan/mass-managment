@@ -4,10 +4,16 @@ import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import {
-  getAuthHouseContext,
   getCurrentUser,
   PERIOD_COOKIE_NAME,
 } from '@/lib/data/queries';
+import {
+  getActiveAuthHouseContext,
+  getPlatformAdminContext,
+  getPlatformSettings,
+  getUserAccountControl,
+  resolveFeaturePermission,
+} from '@/lib/platform/guards';
 import { handleSafeError, isValidUuid } from '@/lib/security/errors';
 import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
 import {
@@ -40,6 +46,31 @@ export async function createHouseAction(
 ): Promise<ActionResult<{ houseId: string }>> {
   const user = await getCurrentUser();
   if (!user) return { success: false, error: 'Please sign in first' };
+
+  const [settings, platformAdmin, userControl] = await Promise.all([
+    getPlatformSettings(),
+    getPlatformAdminContext(),
+    getUserAccountControl(user.id),
+  ]);
+
+  if (!platformAdmin && userControl?.is_suspended) {
+    return {
+      success: false,
+      error: userControl.suspended_reason || 'Your account is currently suspended.',
+    };
+  }
+
+  const canCreate = resolveFeaturePermission({
+    globalAllowed: settings.allowHouseCreation,
+    userAllowed: userControl?.can_create_house,
+    isPlatformAdmin: Boolean(platformAdmin),
+  });
+  if (!canCreate) {
+    return {
+      success: false,
+      error: 'Creating new houses is currently disabled by the site administrator.',
+    };
+  }
 
   const parsed = createHouseSchema.safeParse(input);
   if (!parsed.success) {
@@ -75,6 +106,25 @@ export async function joinHouseAction(
 ): Promise<ActionResult<{ houseName: string }>> {
   const user = await getCurrentUser();
   if (!user) return { success: false, error: 'Please sign in first' };
+
+  const [settings, platformAdmin, userControl] = await Promise.all([
+    getPlatformSettings(),
+    getPlatformAdminContext(),
+    getUserAccountControl(user.id),
+  ]);
+
+  if (!platformAdmin && userControl?.is_suspended) {
+    return {
+      success: false,
+      error: userControl.suspended_reason || 'Your account is currently suspended.',
+    };
+  }
+  if (!platformAdmin && !settings.allowHouseJoins) {
+    return {
+      success: false,
+      error: 'Joining houses via invite code is currently paused by the site administrator.',
+    };
+  }
 
   const ip = await getClientIp();
   const limit = checkRateLimit(`join-house:${user.id}:${ip}`, 8, 15 * 60 * 1000);
@@ -114,7 +164,7 @@ export async function updateHouseSettingsAction(
   input: UpdateHouseInput,
   currentPeriodId?: string
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can update house settings' };
@@ -161,7 +211,7 @@ export async function updateHouseSettingsAction(
 export async function regenerateInviteCodeAction(): Promise<
   ActionResult<{ inviteCode: string }>
 > {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can regenerate invite codes' };
@@ -192,7 +242,7 @@ export async function toggleCategoryMealRelatedAction(
   categoryId: string,
   isMealRelated: boolean
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can update expense categories' };
@@ -223,7 +273,7 @@ export async function toggleCategoryMealRelatedAction(
 export async function createCustomCategoryAction(
   input: CreateCategoryInput
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can add categories' };
@@ -264,7 +314,7 @@ export async function createCustomCategoryAction(
 export async function deleteCustomCategoryAction(
   categoryId: string
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can delete custom categories' };
@@ -299,7 +349,7 @@ export async function deleteCustomCategoryAction(
 export async function selectActivePeriodCookieAction(
   periodId: string
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
 
   if (!isValidUuid(periodId)) {

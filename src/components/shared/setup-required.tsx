@@ -32,7 +32,7 @@ export function SetupRequiredScreen() {
           </CardHeader>
           <CardContent className="space-y-5 text-sm">
             <div className="flex gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <Database className="h-4 w-4" />
               </div>
               <div className="space-y-1">
@@ -53,7 +53,7 @@ export function SetupRequiredScreen() {
             </div>
 
             <div className="flex gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
                 <KeyRound className="h-4 w-4" />
               </div>
               <div className="space-y-1 flex-1">

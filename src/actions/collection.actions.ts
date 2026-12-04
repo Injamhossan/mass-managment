@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-import { getAuthHouseContext } from '@/lib/data/queries';
+import { getActiveAuthHouseContext } from '@/lib/platform/guards';
 import {
   handleSafeError,
   isValidUuid,
@@ -29,7 +29,7 @@ function revalidateCollectionDependents() {
 export async function createCollectionAction(
   input: CollectionFormInput
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
 
   const parsed = collectionFormSchema.safeParse(input);
@@ -90,7 +90,7 @@ export async function updateCollectionAction(
   collectionId: string,
   input: CollectionFormInput
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!isValidUuid(collectionId)) {
     return { success: false, error: 'Invalid collection ID' };
@@ -164,7 +164,7 @@ export async function updateCollectionAction(
 export async function deleteCollectionAction(
   collectionId: string
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!isValidUuid(collectionId)) {
     return { success: false, error: 'Invalid collection ID' };
@@ -203,7 +203,7 @@ export async function deleteCollectionAction(
 export async function decideCollectionApprovalAction(
   input: ApprovalDecisionInput
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can approve or reject collections' };

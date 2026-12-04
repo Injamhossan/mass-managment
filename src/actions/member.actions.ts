@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-import { getAuthHouseContext } from '@/lib/data/queries';
+import { getActiveAuthHouseContext } from '@/lib/platform/guards';
 import { handleSafeError, isValidUuid } from '@/lib/security/errors';
 import {
   assignMemberAccountSchema,
@@ -23,7 +23,7 @@ function revalidateMemberViews() {
 }
 
 export async function addMemberAction(input: MemberFormInput): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can add members' };
@@ -78,7 +78,7 @@ export async function updateMemberAction(
   memberId: string,
   input: MemberFormInput
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can edit member details' };
@@ -129,7 +129,7 @@ export async function updateMemberAction(
 export async function assignMemberAccountAction(
   input: AssignMemberAccountInput
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can assign login accounts' };
@@ -166,7 +166,7 @@ export async function toggleMemberStatusAction(
   memberId: string,
   nextStatus: 'active' | 'inactive'
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can change member status' };
@@ -210,7 +210,7 @@ export async function toggleMemberStatusAction(
 }
 
 export async function removeMemberAction(memberId: string): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can remove members' };
@@ -238,7 +238,7 @@ export async function setMemberRoleAction(
   memberId: string,
   nextRole: 'admin' | 'member'
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only a House Admin can manage admin permissions' };
@@ -272,7 +272,7 @@ export async function setMemberRoleAction(
 export async function transferHouseAdminAction(
   targetMemberId: string
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only a House Admin can transfer admin power' };

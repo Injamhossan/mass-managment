@@ -17,6 +17,7 @@ const PROTECTED_PREFIXES = [
   '/history',
   '/settings',
   '/onboarding',
+  '/super-admin',
 ];
 
 export async function updateSession(request: NextRequest) {
@@ -64,9 +65,9 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user && isAuthPage && request.method === 'GET') {
-    const dashboardUrl = request.nextUrl.clone();
-    dashboardUrl.pathname = '/dashboard';
-    const redirectRes = NextResponse.redirect(dashboardUrl);
+    const homeUrl = request.nextUrl.clone();
+    homeUrl.pathname = '/';
+    const redirectRes = NextResponse.redirect(homeUrl);
     supabaseResponse.cookies.getAll().forEach((c) => redirectRes.cookies.set(c));
     return redirectRes;
   }

@@ -111,6 +111,7 @@
     -webkit-tap-highlight-color: transparent;
     line-height: 1.5;
     letter-spacing: -0.003em;
+    transition: background-color 220ms ease, color 220ms ease;
   }
 
   /* Size-specific tracking: tighter as type grows */
@@ -150,11 +151,15 @@
   animation: popover-in 160ms var(--ease-out-soft);
 }
 
-/* Translucent chrome ("material") */
+/* Translucent chrome ("material") with subtle specular highlight */
 .material-bar {
-  background-color: color-mix(in srgb, var(--card) 72%, transparent);
+  background-color: color-mix(in srgb, var(--card) 74%, transparent);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.35);
+}
+.dark .material-bar {
+  box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.08);
 }
 
 /* Instant press feedback */

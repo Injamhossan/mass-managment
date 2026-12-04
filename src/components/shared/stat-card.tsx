@@ -11,12 +11,12 @@ interface StatCardProps {
   className?: string;
 }
 
-const TONE_STYLES = {
-  default: 'bg-secondary text-foreground',
-  primary: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
-  positive: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
-  negative: 'bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400',
-  warning: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400',
+const ICON_TONES = {
+  default: 'text-muted-foreground/80',
+  primary: 'text-primary',
+  positive: 'text-emerald-600 dark:text-emerald-400',
+  negative: 'text-red-600 dark:text-red-400',
+  warning: 'text-amber-600 dark:text-amber-400',
 };
 
 const VALUE_TONES = {
@@ -36,24 +36,29 @@ export function StatCard({
   className,
 }: StatCardProps) {
   return (
-    <Card className={cn('p-4 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0', className)}>
-      <div className="flex items-start justify-between gap-2.5">
-        <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-muted-foreground leading-snug">
+    <Card
+      className={cn(
+        'p-4 sm:p-5 flex flex-col justify-between gap-3 min-w-0',
+        className
+      )}
+    >
+      <div className="flex items-center justify-between gap-2.5">
+        <p className="text-[13px] font-medium tracking-[-0.005em] text-muted-foreground leading-snug">
           {title}
         </p>
-        <div
+        <span
           className={cn(
-            'flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg',
-            TONE_STYLES[tone]
+            'shrink-0 opacity-90 [&_svg]:h-4 [&_svg]:w-4',
+            ICON_TONES[tone]
           )}
         >
           {icon}
-        </div>
+        </span>
       </div>
       <div className="space-y-1 min-w-0">
         <p
           className={cn(
-            'text-xl sm:text-2xl font-bold tracking-tight tabular-nums break-words',
+            'text-2xl sm:text-[26px] font-semibold tracking-[-0.025em] leading-tight tabular-nums break-words',
             VALUE_TONES[tone]
           )}
         >

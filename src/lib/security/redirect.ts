@@ -9,6 +9,7 @@ const ALLOWED_REDIRECT_PREFIXES = [
   '/history',
   '/settings',
   '/onboarding',
+  '/super-admin',
 ] as const;
 
 /**

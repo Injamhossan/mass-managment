@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-import { getAuthHouseContext, getPeriodFullDataset } from '@/lib/data/queries';
+import { getPeriodFullDataset } from '@/lib/data/queries';
+import { getActiveAuthHouseContext } from '@/lib/platform/guards';
 import { handleSafeError, isValidUuid } from '@/lib/security/errors';
 import {
   closePeriodSchema,
@@ -29,7 +30,7 @@ function revalidateAccountingPaths() {
 export async function createMonthlyPeriodAction(
   input: CreatePeriodInput
 ): Promise<ActionResult<{ periodId: string }>> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can create monthly periods' };
@@ -69,7 +70,7 @@ export async function createMonthlyPeriodAction(
 export async function closeMonthlyPeriodAction(
   input: ClosePeriodInput
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can close a monthly period' };
@@ -128,7 +129,7 @@ export async function closeMonthlyPeriodAction(
 export async function reopenMonthlyPeriodAction(
   input: ReopenPeriodInput
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can reopen a closed month' };
@@ -164,7 +165,7 @@ export async function toggleSettlementPaidAction(
   memberId: string,
   isSettled: boolean
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can update settlement status' };

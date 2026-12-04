@@ -5,6 +5,14 @@ import {
   getPendingApprovalCounts,
   requireAuthHouseContext,
 } from '@/lib/data/queries';
+import {
+  evaluateWorkspaceAccess,
+  getHousePlatformControl,
+  getPlatformAdminContext,
+  getPlatformSettings,
+  getUserAccountControl,
+} from '@/lib/platform/guards';
+import { PlatformBlockedScreen } from '@/components/shared/platform-blocked-screen';
 import { SetupRequiredScreen } from '@/components/shared/setup-required';
 import { AppShell } from '@/components/layout/app-shell';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -15,7 +23,39 @@ async function AuthenticatedDashboardShell({ children }: { children: ReactNode }
   }
 
   const ctx = await requireAuthHouseContext();
-  const { periods, selectedPeriod } = await getHousePeriodsAndSelected(ctx.house.id);
+
+  const [
+    { periods, selectedPeriod },
+    platformSettings,
+    platformAdmin,
+    userControl,
+    houseControl,
+  ] = await Promise.all([
+    getHousePeriodsAndSelected(ctx.house.id),
+    getPlatformSettings(),
+    getPlatformAdminContext(),
+    getUserAccountControl(ctx.userId),
+    getHousePlatformControl(ctx.house.id),
+  ]);
+
+  const access = evaluateWorkspaceAccess({
+    settings: platformSettings,
+    isPlatformAdmin: Boolean(platformAdmin),
+    userControl,
+    houseControl,
+  });
+
+  if (!access.allowed) {
+    return (
+      <PlatformBlockedScreen
+        kind={access.kind}
+        title={access.title}
+        message={access.message}
+        supportEmail={access.supportEmail}
+      />
+    );
+  }
+
   const pending = ctx.isAdmin
     ? await getPendingApprovalCounts(selectedPeriod.id)
     : { total: 0 };
@@ -26,6 +66,12 @@ async function AuthenticatedDashboardShell({ children }: { children: ReactNode }
       periods={periods}
       selectedPeriod={selectedPeriod}
       pendingCount={pending.total}
+      isPlatformAdmin={Boolean(platformAdmin)}
+      announcement={{
+        enabled: platformSettings.announcementEnabled,
+        text: platformSettings.announcementText,
+        tone: platformSettings.announcementTone,
+      }}
     >
       {children}
     </AppShell>

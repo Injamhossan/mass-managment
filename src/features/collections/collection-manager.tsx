@@ -256,8 +256,8 @@ export function CollectionManager({
         <PeriodLockBanner periodLabel={period.label} isAdmin={ctx.isAdmin} />
       )}
 
-      <div className="flex items-start gap-2.5 rounded-xl border border-blue-200/70 bg-blue-50/70 px-4 py-3 text-xs text-blue-900 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
+      <div className="flex items-start gap-2.5 rounded-2xl bg-primary/[0.07] px-4 py-3 text-xs text-foreground/90 dark:bg-primary/[0.12]">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         <p>
           <strong>Accounting Rule:</strong> Member-submitted payments remain in{' '}
           <em>Pending Approval</em> and only update financial balances and the common
@@ -294,20 +294,21 @@ export function CollectionManager({
 
       {/* Pending Approval Queue */}
       {pendingCollections.length > 0 && (
-        <Card className="border-amber-200 dark:border-amber-900/60">
-          <CardHeader>
-            <CardTitle className="text-amber-800 dark:text-amber-300">
-              Pending Payment Approvals ({pendingCollections.length})
-            </CardTitle>
-            <CardDescription>
-              Verify transaction reference or cash receipt before approving.
-            </CardDescription>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <div>
+              <CardTitle>Pending Payment Approvals</CardTitle>
+              <CardDescription>
+                Verify transaction reference or cash receipt before approving.
+              </CardDescription>
+            </div>
+            <Badge variant="warning">{pendingCollections.length}</Badge>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-2.5">
             {pendingCollections.map((col) => (
               <div
                 key={col.id}
-                className="flex flex-col gap-3 rounded-xl border border-border bg-secondary/30 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 rounded-xl bg-amber-500/[0.06] p-3.5 sm:flex-row sm:items-center sm:justify-between dark:bg-amber-400/[0.09]"
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">

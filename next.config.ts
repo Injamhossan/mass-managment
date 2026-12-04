@@ -31,6 +31,14 @@ const securityHeaders = [
     key: 'Strict-Transport-Security',
     value: 'max-age=63072000; includeSubDomains; preload',
   },
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+];
+
+// Extra hardening for every API route: never cached, never indexed, same-origin only
+const apiSecurityHeaders = [
+  { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
+  { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+  { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
 ];
 
 const nextConfig: NextConfig = {
@@ -49,6 +57,10 @@ const nextConfig: NextConfig = {
       {
         source: '/(.*)',
         headers: securityHeaders,
+      },
+      {
+        source: '/api/:path*',
+        headers: apiSecurityHeaders,
       },
     ];
   },

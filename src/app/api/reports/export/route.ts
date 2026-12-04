@@ -1,9 +1,17 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { getAuthHouseContext, getPeriodFullDataset } from '@/lib/data/queries';
+import { getPeriodFullDataset } from '@/lib/data/queries';
+import {
+  getActiveAuthHouseContext,
+  getHousePlatformControl,
+  getPlatformAdminContext,
+  getPlatformSettings,
+  resolveFeaturePermission,
+} from '@/lib/platform/guards';
 import { buildCsvString, buildMemberStatementCsv } from '@/lib/exports/csv';
-import { checkRateLimit } from '@/lib/security/rate-limit';
+import { isBlockedCrossSiteFetch, secureJson } from '@/lib/security/api';
+import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
 import { PAYMENT_METHOD_LABELS } from '@/lib/utils';
 
 const exportQuerySchema = z.object({
@@ -16,22 +24,49 @@ const exportQuerySchema = z.object({
 });
 
 export async function GET(request: NextRequest) {
-  const ctx = await getAuthHouseContext();
+  // Reject cross-site programmatic fetches to this cookie-authenticated endpoint
+  if (isBlockedCrossSiteFetch((name) => request.headers.get(name))) {
+    return secureJson({ error: 'Cross-site request blocked' }, { status: 403 });
+  }
+
+  // Cheap per-IP throttle before any database work (also covers unauthenticated spam)
+  const ip = await getClientIp();
+  const ipRate = checkRateLimit(`export-ip:${ip}`, 120, 60_000);
+  if (!ipRate.allowed) {
+    return secureJson(
+      { error: 'Too many requests' },
+      { status: 429, headers: { 'Retry-After': String(ipRate.retryAfterSec) } }
+    );
+  }
+
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return secureJson({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const [settings, platformAdmin, houseControl] = await Promise.all([
+    getPlatformSettings(),
+    getPlatformAdminContext(),
+    getHousePlatformControl(ctx.house.id),
+  ]);
+
+  const canExport = resolveFeaturePermission({
+    globalAllowed: settings.allowExports,
+    houseOverride: houseControl?.allow_exports_override,
+    isPlatformAdmin: Boolean(platformAdmin),
+  });
+  if (!canExport) {
+    return secureJson(
+      { error: 'Report exports are currently disabled by the site administrator.' },
+      { status: 403 }
+    );
   }
 
   const rate = checkRateLimit(`export:${ctx.userId}`, 30, 60_000);
   if (!rate.allowed) {
-    return NextResponse.json(
+    return secureJson(
       { error: 'Too many export requests. Please wait a moment and try again.' },
-      {
-        status: 429,
-        headers: {
-          'Retry-After': String(rate.retryAfterSec),
-          'Cache-Control': 'private, no-store',
-        },
-      }
+      { status: 429, headers: { 'Retry-After': String(rate.retryAfterSec) } }
     );
   }
 
@@ -45,7 +80,7 @@ export async function GET(request: NextRequest) {
   });
 
   if (!parsed.success) {
-    return NextResponse.json(
+    return secureJson(
       { error: parsed.error.issues[0]?.message ?? 'Invalid export query parameters' },
       { status: 400 }
     );
@@ -62,7 +97,7 @@ export async function GET(request: NextRequest) {
     .maybeSingle();
 
   if (!period) {
-    return NextResponse.json({ error: 'Monthly period not found' }, { status: 404 });
+    return secureJson({ error: 'Monthly period not found' }, { status: 404 });
   }
 
   const dataset = await getPeriodFullDataset(ctx.house, period);
@@ -75,7 +110,7 @@ export async function GET(request: NextRequest) {
     const memberProfile = dataset.members.find((m) => m.id === targetMemberId);
 
     if (!memberAccounting) {
-      return NextResponse.json(
+      return secureJson(
         { error: 'Member not found in this house period' },
         { status: 404 }
       );

@@ -13,9 +13,9 @@ export default function GlobalError({
 }) {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-6">
-      <Card className="w-full max-w-md text-center">
-        <CardContent className="p-6 space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400">
+      <Card className="w-full max-w-md rounded-3xl text-center">
+        <CardContent className="p-7 space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-500/12 text-red-600 dark:bg-red-500/15 dark:text-red-400">
             <AlertTriangle className="h-6 w-6" />
           </div>
           <div className="space-y-1">

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { getAuthHouseContext, getCurrentUser } from '@/lib/data/queries';
+import { getPlatformAdminContext } from '@/lib/platform/guards';
 import { SetupRequiredScreen } from '@/components/shared/setup-required';
 import { OnboardingView } from '@/features/auth/onboarding-view';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,9 +22,15 @@ async function OnboardingContent() {
   if (!user) {
     redirect('/login');
   }
-  const existing = await getAuthHouseContext();
+  const [existing, platformAdmin] = await Promise.all([
+    getAuthHouseContext(),
+    getPlatformAdminContext(),
+  ]);
   if (existing) {
     redirect('/dashboard');
+  }
+  if (platformAdmin) {
+    redirect('/super-admin');
   }
 
   return <OnboardingView userEmail={user.email ?? ''} />;

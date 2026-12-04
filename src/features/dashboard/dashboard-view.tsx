@@ -257,16 +257,16 @@ export function DashboardView({ ctx, dataset }: DashboardViewProps) {
                 No approved bazar purchases yet.
               </p>
             ) : (
-              <div className="space-y-3">
+              <div className="divide-y divide-border/60">
                 {groceryContributors.slice(0, 6).map((c, idx) => (
                   <div
                     key={c.memberId}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-border/70 px-3 py-2.5"
+                    className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">
-                        <span className="mr-1.5 text-xs font-mono text-muted-foreground">
-                          #{idx + 1}
+                        <span className="mr-1.5 text-xs tabular-nums text-muted-foreground">
+                          {idx + 1}.
                         </span>
                         {c.memberName}
                       </p>
@@ -276,7 +276,7 @@ export function DashboardView({ ctx, dataset }: DashboardViewProps) {
                       </p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-sm font-semibold tabular-nums text-primary">
+                      <p className="text-sm font-semibold tabular-nums text-foreground">
                         {formatCurrency(c.personalSpent, sym)}
                       </p>
                       <p className="text-[11px] text-muted-foreground">personal</p>
@@ -294,9 +294,7 @@ export function DashboardView({ ctx, dataset }: DashboardViewProps) {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="text-red-600 dark:text-red-400">
-                Members with Pending Payments
-              </CardTitle>
+              <CardTitle>Members with Pending Payments</CardTitle>
               <CardDescription>
                 Negative net balance — total receivable:{' '}
                 <strong className="text-foreground tabular-nums">
@@ -313,11 +311,11 @@ export function DashboardView({ ctx, dataset }: DashboardViewProps) {
                 No members currently owe money for {period.label}.
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {pendingPayMembers.map((m) => (
                   <div
                     key={m.memberId}
-                    className="flex items-center justify-between rounded-lg border border-red-200/70 bg-red-50/40 px-3.5 py-2.5 dark:border-red-900/50 dark:bg-red-950/20"
+                    className="flex items-center justify-between rounded-xl bg-red-500/[0.06] px-3.5 py-2.5 dark:bg-red-500/[0.09]"
                   >
                     <div>
                       <p className="text-sm font-medium">{m.memberName}</p>
@@ -327,11 +325,13 @@ export function DashboardView({ ctx, dataset }: DashboardViewProps) {
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-bold tabular-nums text-red-600 dark:text-red-400">
+                      <p className="text-sm font-semibold tabular-nums text-red-600 dark:text-red-400">
                         Pay {formatCurrency(m.amountToPay, sym)}
                       </p>
                       {m.isPaidSettled && (
-                        <span className="text-[11px] text-emerald-600">Marked Settled</span>
+                        <span className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                          Marked Settled
+                        </span>
                       )}
                     </div>
                   </div>
@@ -344,9 +344,7 @@ export function DashboardView({ ctx, dataset }: DashboardViewProps) {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="text-emerald-700 dark:text-emerald-400">
-                Members Who Will Receive Money
-              </CardTitle>
+              <CardTitle>Members Who Will Receive Money</CardTitle>
               <CardDescription>
                 Positive net balance — total payable:{' '}
                 <strong className="text-foreground tabular-nums">
@@ -362,11 +360,11 @@ export function DashboardView({ ctx, dataset }: DashboardViewProps) {
                 No members are due a refund for {period.label}.
               </p>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {receiveMembers.map((m) => (
                   <div
                     key={m.memberId}
-                    className="flex items-center justify-between rounded-lg border border-emerald-200/70 bg-emerald-50/40 px-3.5 py-2.5 dark:border-emerald-900/50 dark:bg-emerald-950/20"
+                    className="flex items-center justify-between rounded-xl bg-emerald-500/[0.06] px-3.5 py-2.5 dark:bg-emerald-500/[0.09]"
                   >
                     <div>
                       <p className="text-sm font-medium">{m.memberName}</p>
@@ -376,11 +374,13 @@ export function DashboardView({ ctx, dataset }: DashboardViewProps) {
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                      <p className="text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                         Receive {formatCurrency(m.amountToReceive, sym)}
                       </p>
                       {m.isPaidSettled && (
-                        <span className="text-[11px] text-emerald-600">Marked Settled</span>
+                        <span className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                          Marked Settled
+                        </span>
                       )}
                     </div>
                   </div>
@@ -580,10 +580,10 @@ export function DashboardView({ ctx, dataset }: DashboardViewProps) {
                 >
                   <div className="flex items-start sm:items-center gap-3 min-w-0">
                     <div
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
                         tx.type === 'collection'
-                          ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400'
-                          : 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400'
+                          ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
+                          : 'bg-secondary text-muted-foreground'
                       }`}
                     >
                       {tx.type === 'collection' ? (

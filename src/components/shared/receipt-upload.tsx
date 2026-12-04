@@ -251,7 +251,7 @@ export function ReceiptUploadField({
           )}
         </button>
       ) : (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-2.5 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-emerald-500/[0.08] p-2.5 dark:bg-emerald-400/[0.12]">
           <div className="flex items-center gap-2.5 min-w-0">
             {localThumb ? (
               // eslint-disable-next-line @next/next/no-img-element

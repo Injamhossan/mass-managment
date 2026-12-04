@@ -16,6 +16,15 @@ export type PaymentSource = 'personal' | 'common_fund';
 export type PaymentMethod = 'cash' | 'bkash' | 'nagad' | 'rocket' | 'bank' | 'other';
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
 export type SettlementStatus = 'to_pay' | 'to_receive' | 'settled';
+export type PlatformAdminRole = 'owner' | 'super_admin' | 'support_admin';
+export type AnnouncementTone = 'info' | 'warning' | 'positive';
+export type PlatformPlanSlug = 'free' | 'pro' | 'hostel';
+export type HouseSubscriptionStatus =
+  | 'active'
+  | 'trialing'
+  | 'past_due'
+  | 'suspended'
+  | 'grandfathered';
 
 export type Database = {
   public: {
@@ -467,6 +476,203 @@ export type Database = {
         Update: Record<string, never>;
         Relationships: [];
       };
+      platform_admins: {
+        Row: {
+          user_id: string;
+          role: PlatformAdminRole;
+          is_active: boolean;
+          granted_by: string | null;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          role?: PlatformAdminRole;
+          is_active?: boolean;
+          granted_by?: string | null;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          role?: PlatformAdminRole;
+          is_active?: boolean;
+          granted_by?: string | null;
+          notes?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      platform_settings: {
+        Row: {
+          id: boolean;
+          site_name: string;
+          maintenance_mode: boolean;
+          maintenance_message: string;
+          announcement_enabled: boolean;
+          announcement_text: string;
+          announcement_tone: AnnouncementTone;
+          allow_new_registrations: boolean;
+          allow_house_creation: boolean;
+          allow_house_joins: boolean;
+          allow_receipt_uploads: boolean;
+          allow_exports: boolean;
+          default_house_plan: PlatformPlanSlug;
+          default_max_members_free: number;
+          support_email: string;
+          support_phone: string;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          id?: boolean;
+          site_name?: string;
+          maintenance_mode?: boolean;
+          maintenance_message?: string;
+          announcement_enabled?: boolean;
+          announcement_text?: string;
+          announcement_tone?: AnnouncementTone;
+          allow_new_registrations?: boolean;
+          allow_house_creation?: boolean;
+          allow_house_joins?: boolean;
+          allow_receipt_uploads?: boolean;
+          allow_exports?: boolean;
+          default_house_plan?: PlatformPlanSlug;
+          default_max_members_free?: number;
+          support_email?: string;
+          support_phone?: string;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          site_name?: string;
+          maintenance_mode?: boolean;
+          maintenance_message?: string;
+          announcement_enabled?: boolean;
+          announcement_text?: string;
+          announcement_tone?: AnnouncementTone;
+          allow_new_registrations?: boolean;
+          allow_house_creation?: boolean;
+          allow_house_joins?: boolean;
+          allow_receipt_uploads?: boolean;
+          allow_exports?: boolean;
+          default_house_plan?: PlatformPlanSlug;
+          default_max_members_free?: number;
+          support_email?: string;
+          support_phone?: string;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      user_account_controls: {
+        Row: {
+          user_id: string;
+          is_suspended: boolean;
+          suspended_reason: string | null;
+          suspended_at: string | null;
+          suspended_by: string | null;
+          can_create_house: boolean;
+          can_upload_receipts: boolean;
+          admin_notes: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          is_suspended?: boolean;
+          suspended_reason?: string | null;
+          suspended_at?: string | null;
+          suspended_by?: string | null;
+          can_create_house?: boolean;
+          can_upload_receipts?: boolean;
+          admin_notes?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          is_suspended?: boolean;
+          suspended_reason?: string | null;
+          suspended_at?: string | null;
+          suspended_by?: string | null;
+          can_create_house?: boolean;
+          can_upload_receipts?: boolean;
+          admin_notes?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      house_platform_controls: {
+        Row: {
+          house_id: string;
+          plan_slug: PlatformPlanSlug;
+          subscription_status: HouseSubscriptionStatus;
+          is_suspended: boolean;
+          suspended_reason: string | null;
+          max_members_override: number | null;
+          allow_exports_override: boolean | null;
+          allow_receipt_uploads_override: boolean | null;
+          expires_at: string | null;
+          admin_notes: string | null;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          house_id: string;
+          plan_slug?: PlatformPlanSlug;
+          subscription_status?: HouseSubscriptionStatus;
+          is_suspended?: boolean;
+          suspended_reason?: string | null;
+          max_members_override?: number | null;
+          allow_exports_override?: boolean | null;
+          allow_receipt_uploads_override?: boolean | null;
+          expires_at?: string | null;
+          admin_notes?: string | null;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          plan_slug?: PlatformPlanSlug;
+          subscription_status?: HouseSubscriptionStatus;
+          is_suspended?: boolean;
+          suspended_reason?: string | null;
+          max_members_override?: number | null;
+          allow_exports_override?: boolean | null;
+          allow_receipt_uploads_override?: boolean | null;
+          expires_at?: string | null;
+          admin_notes?: string | null;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      platform_audit_logs: {
+        Row: {
+          id: string;
+          actor_user_id: string | null;
+          actor_email: string | null;
+          action: string;
+          target_type: string;
+          target_id: string | null;
+          summary: string;
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          actor_user_id?: string | null;
+          actor_email?: string | null;
+          action: string;
+          target_type: string;
+          target_id?: string | null;
+          summary: string;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -578,6 +784,14 @@ export type Database = {
           p_house_id: string;
         };
         Returns: string;
+      };
+      is_platform_admin: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
+      is_platform_owner: {
+        Args: Record<string, never>;
+        Returns: boolean;
       };
     };
     Enums: Record<string, never>;

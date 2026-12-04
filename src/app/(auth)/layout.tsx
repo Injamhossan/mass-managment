@@ -1,17 +1,16 @@
 import type { ReactNode } from 'react';
-import { BrandLogo } from '@/components/shared/brand-logo';
+import { AuthTopbar } from '@/features/auth/auth-topbar';
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 sm:p-8">
-      <div className="mb-6 flex flex-col items-center gap-2.5 text-center">
-        <BrandLogo size={56} className="shadow-sm" />
-        <div>
-          <p className="text-lg font-bold tracking-tight">MessMate</p>
-          <p className="text-xs text-muted-foreground">Smart Bachelor Meal Manager</p>
-        </div>
-      </div>
-      {children}
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
+      <AuthTopbar />
+      <main className="flex-1 flex flex-col items-center justify-center px-4 py-10 sm:px-6 sm:py-16">
+        {children}
+        <p className="mt-8 text-center text-[11px] text-muted-foreground max-w-sm leading-relaxed">
+          Protected by Supabase Auth &amp; PostgreSQL Row Level Security.
+        </p>
+      </main>
     </div>
   );
 }

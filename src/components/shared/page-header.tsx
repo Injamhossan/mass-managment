@@ -35,8 +35,8 @@ export function PeriodLockBanner({
   isAdmin: boolean;
 }) {
   return (
-    <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
-      <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+    <div className="flex items-start gap-3 rounded-2xl bg-amber-500/[0.1] px-4 py-3 text-sm text-amber-900 dark:bg-amber-400/[0.12] dark:text-amber-200">
+      <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
       <p>
         <strong>{periodLabel} is closed.</strong> Historical records are protected and
         read-only.{' '}

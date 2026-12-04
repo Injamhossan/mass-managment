@@ -323,21 +323,22 @@ export function ExpenseManager({ ctx, dataset, defaultDate }: ExpenseManagerProp
 
       {/* Pending Approval Queue (Admin Actionable / Member Visible) */}
       {pendingExpenses.length > 0 && (
-        <Card className="border-amber-200 dark:border-amber-900/60">
-          <CardHeader>
-            <CardTitle className="text-amber-800 dark:text-amber-300">
-              Pending Expense Submissions ({pendingExpenses.length})
-            </CardTitle>
-            <CardDescription>
-              Pending expenses do not affect the meal rate or member balances until
-              approved by the House Admin.
-            </CardDescription>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <div>
+              <CardTitle>Pending Expense Submissions</CardTitle>
+              <CardDescription>
+                Pending expenses do not affect the meal rate or member balances until
+                approved by the House Admin.
+              </CardDescription>
+            </div>
+            <Badge variant="warning">{pendingExpenses.length}</Badge>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-2.5">
             {pendingExpenses.map((exp) => (
               <div
                 key={exp.id}
-                className="flex flex-col gap-3 rounded-xl border border-border bg-secondary/30 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 rounded-xl bg-amber-500/[0.06] p-3.5 sm:flex-row sm:items-center sm:justify-between dark:bg-amber-400/[0.09]"
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">

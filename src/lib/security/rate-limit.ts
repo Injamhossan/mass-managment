@@ -1,4 +1,5 @@
 import { headers } from 'next/headers';
+import { extractClientIp } from '@/lib/security/api';
 
 interface Bucket {
   timestamps: number[];
@@ -57,25 +58,35 @@ export function checkRateLimit(
   };
 }
 
+/**
+ * Non-incrementing check: is this key already over its limit inside the window?
+ * Used for failed-attempt lockouts (count failures separately, check before work).
+ */
+export function isRateLimited(
+  key: string,
+  limit: number,
+  windowMs: number,
+  now = Date.now()
+): boolean {
+  const bucket = store.get(key);
+  if (!bucket) return false;
+  const cutoff = now - windowMs;
+  return bucket.timestamps.filter((t) => t > cutoff).length >= limit;
+}
+
 /** Reset rate limiter buckets (intended for unit tests). */
 export function resetRateLimitStore(): void {
   store.clear();
 }
 
 /**
- * Extracts the best-effort client IP from standard proxy headers
- * (`x-forwarded-for`, `x-real-ip`, `cf-connecting-ip`).
+ * Extracts the client IP, preferring platform-set headers over the
+ * spoofable `x-forwarded-for` (see `extractClientIp`).
  */
 export async function getClientIp(): Promise<string> {
   try {
     const hdrs = await headers();
-    const xff = hdrs.get('x-forwarded-for');
-    if (xff) {
-      const first = xff.split(',')[0]?.trim();
-      if (first) return first.slice(0, 64);
-    }
-    const realIp = hdrs.get('x-real-ip') || hdrs.get('cf-connecting-ip');
-    if (realIp) return realIp.trim().slice(0, 64);
+    return extractClientIp((name) => hdrs.get(name));
   } catch {
     // Outside request scope (e.g. unit test)
   }

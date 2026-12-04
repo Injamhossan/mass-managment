@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-import { getAuthHouseContext } from '@/lib/data/queries';
+import { getActiveAuthHouseContext } from '@/lib/platform/guards';
 import {
   handleSafeError,
   isValidUuid,
@@ -27,7 +27,7 @@ function revalidateExpenseDependents() {
 export async function createExpenseAction(
   input: ExpenseFormInput
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
 
   const parsed = expenseFormSchema.safeParse(input);
@@ -108,7 +108,7 @@ export async function updateExpenseAction(
   expenseId: string,
   input: ExpenseFormInput
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!isValidUuid(expenseId)) return { success: false, error: 'Invalid expense ID' };
 
@@ -198,7 +198,7 @@ export async function updateExpenseAction(
 }
 
 export async function deleteExpenseAction(expenseId: string): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!isValidUuid(expenseId)) return { success: false, error: 'Invalid expense ID' };
 
@@ -235,7 +235,7 @@ export async function deleteExpenseAction(expenseId: string): Promise<ActionResu
 export async function decideExpenseApprovalAction(
   input: ApprovalDecisionInput
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!ctx.isAdmin) {
     return { success: false, error: 'Only the House Admin can approve or reject expenses' };

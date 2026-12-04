@@ -3,7 +3,9 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { getConfiguredOwnerEmails } from '@/lib/supabase/admin';
 import { getCurrentUser } from '@/lib/data/queries';
+import { getPlatformSettings } from '@/lib/platform/guards';
 import { handleSafeError } from '@/lib/security/errors';
 import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
 import {
@@ -20,7 +22,9 @@ import type { ActionResult } from '@/types/accounting.types';
 
 const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
 
-export async function loginAction(input: LoginInput): Promise<ActionResult> {
+export async function loginAction(
+  input: LoginInput
+): Promise<ActionResult<{ redirectTo: string }>> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid credentials' };
@@ -37,7 +41,7 @@ export async function loginAction(input: LoginInput): Promise<ActionResult> {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data: authData, error } = await supabase.auth.signInWithPassword({
     email: normalizedEmail,
     password: parsed.data.password,
   });
@@ -56,8 +60,39 @@ export async function loginAction(input: LoginInput): Promise<ActionResult> {
     return { success: false, error: 'Invalid email or password.' };
   }
 
+  // Determine the cleanest landing route so Website Owners never hit /onboarding
+  let redirectTo = '/dashboard';
+  const signedInUser = authData.user;
+  if (signedInUser) {
+    const [{ data: membership }, { data: platformAdmin }] = await Promise.all([
+      supabase
+        .from('house_members')
+        .select('id')
+        .eq('user_id', signedInUser.id)
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from('platform_admins')
+        .select('is_active')
+        .eq('user_id', signedInUser.id)
+        .maybeSingle(),
+    ]);
+
+    const isOwnerOrSuperAdmin =
+      Boolean(platformAdmin?.is_active) ||
+      getConfiguredOwnerEmails().includes(normalizedEmail);
+
+    if (!membership) {
+      redirectTo = isOwnerOrSuperAdmin ? '/super-admin' : '/onboarding';
+    }
+  }
+
   revalidatePath('/', 'layout');
-  return { success: true, message: 'Signed in successfully' };
+  return {
+    success: true,
+    data: { redirectTo },
+    message: 'Signed in successfully',
+  };
 }
 
 export async function registerAction(
@@ -74,6 +109,20 @@ export async function registerAction(
     return {
       success: false,
       error: `Too many registration attempts. Please try again in ${limit.retryAfterSec} seconds.`,
+    };
+  }
+
+  const platformSettings = await getPlatformSettings();
+  if (platformSettings.maintenanceMode) {
+    return {
+      success: false,
+      error: platformSettings.maintenanceMessage,
+    };
+  }
+  if (!platformSettings.allowNewRegistrations) {
+    return {
+      success: false,
+      error: 'New user registrations are currently paused by the site administrator.',
     };
   }
 

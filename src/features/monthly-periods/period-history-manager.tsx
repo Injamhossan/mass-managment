@@ -485,7 +485,7 @@ export function PeriodHistoryManager({
             </DialogDescription>
           </DialogHeader>
           {closeTarget && closeTarget.pendingCount > 0 && (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+            <div className="rounded-2xl bg-red-500/[0.09] p-3.5 text-xs text-red-700 dark:bg-red-500/[0.14] dark:text-red-300">
               {closeTarget.pendingCount} pending approval(s) must be resolved before
               closing this month.
             </div>

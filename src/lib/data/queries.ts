@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getConfiguredOwnerEmails } from '@/lib/supabase/admin';
 import {
   buildCategoryExpenseSummary,
   buildDailyExpenseSeries,
@@ -134,6 +135,21 @@ export async function requireAuthHouseContext(): Promise<AuthHouseContext> {
   }
   const ctx = await getAuthHouseContext();
   if (!ctx) {
+    // Pure Website Owners / Super Admins belong in /super-admin, never /onboarding
+    const email = (user.email ?? '').toLowerCase();
+    if (email && getConfiguredOwnerEmails().includes(email)) {
+      redirect('/super-admin');
+    }
+    const supabase = await createClient();
+    const { data: platformAdmin } = await supabase
+      .from('platform_admins')
+      .select('is_active')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (platformAdmin?.is_active) {
+      redirect('/super-admin');
+    }
     redirect('/onboarding');
   }
   return ctx;

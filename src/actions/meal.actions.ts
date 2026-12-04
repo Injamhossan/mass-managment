@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-import { getAuthHouseContext } from '@/lib/data/queries';
+import { getActiveAuthHouseContext } from '@/lib/platform/guards';
 import { handleSafeError, isValidUuid } from '@/lib/security/errors';
 import {
   bulkDailyMealsSchema,
@@ -23,7 +23,7 @@ function revalidateMealDependents() {
 export async function upsertMealEntryAction(
   input: UpsertMealEntryInput
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
 
   const parsed = upsertMealEntrySchema.safeParse(input);
@@ -69,7 +69,7 @@ export async function upsertMealEntryAction(
 export async function saveBulkDailyMealsAction(
   input: BulkDailyMealsInput
 ): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
 
   const parsed = bulkDailyMealsSchema.safeParse(input);
@@ -139,7 +139,7 @@ export async function saveBulkDailyMealsAction(
 }
 
 export async function deleteMealEntryAction(entryId: string): Promise<ActionResult> {
-  const ctx = await getAuthHouseContext();
+  const ctx = await getActiveAuthHouseContext();
   if (!ctx) return { success: false, error: 'Unauthorized' };
   if (!isValidUuid(entryId)) return { success: false, error: 'Invalid meal entry ID' };
 
