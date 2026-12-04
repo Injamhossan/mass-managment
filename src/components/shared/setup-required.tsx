@@ -12,10 +12,10 @@ export function SetupRequiredScreen() {
             <BrandLogo size={52} className="shadow-sm" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight">
-            MessMate – Connect Your Supabase Project
+            Hishably – Connect Your Supabase Project
           </h1>
           <p className="text-sm text-muted-foreground max-w-lg mx-auto">
-            MessMate uses real Supabase Authentication, PostgreSQL, Row Level Security,
+            Hishably uses real Supabase Authentication, PostgreSQL, Row Level Security,
             and live calculations—zero mock data. Complete these 3 steps to launch.
           </p>
         </div>

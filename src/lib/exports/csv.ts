@@ -152,7 +152,7 @@ export function buildMemberStatementCsv(payload: MemberStatementPayload): string
         : 'Settled (0.00)';
 
   const rows: Array<Array<string | number | boolean | null | undefined>> = [
-    ['MessMate - Individual Member A-Z Monthly Statement'],
+    ['Hishably - Individual Member A-Z Monthly Statement'],
     ['House', house.name, 'Month', period.label, 'Period Status', period.status.toUpperCase()],
     [
       'Member',

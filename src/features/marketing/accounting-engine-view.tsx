@@ -313,7 +313,7 @@ export function AccountingEngineView({
               </h1>
               <p className="text-base sm:text-lg text-[#a1a1a6] leading-relaxed">
                 Spreadsheets silently lose paisas on indivisible splits like ৳10,000 ÷ 3.
-                MessMate runs 28-digit Decimal.js with Hamilton cent reconciliation —
+                Hishably runs 28-digit Decimal.js with Hamilton cent reconciliation —
                 and enforces data isolation inside PostgreSQL itself.
               </p>
             </div>
@@ -346,7 +346,7 @@ export function AccountingEngineView({
                   Try the live production engine.
                 </h2>
                 <p className="text-sm sm:text-base text-muted-foreground">
-                  This interactive sandbox executes MessMate&apos;s exact{' '}
+                  This interactive sandbox executes Hishably&apos;s exact{' '}
                   <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs">
                     calculateMonthlyAccounting()
                   </code>{' '}
@@ -723,7 +723,7 @@ export function AccountingEngineView({
 
             <div className="flex flex-col items-start justify-between gap-4 pt-4 sm:flex-row sm:items-center">
               <p className="text-sm text-muted-foreground">
-                Every MessMate plan — including Starter Free — runs on this exact engine.
+                Every Hishably plan — including Starter Free — runs on this exact engine.
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <Button asChild>

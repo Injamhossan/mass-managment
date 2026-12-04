@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "author": "Injamhossan",
-  "description": "MessMate – Smart Bachelor Meal Manager (Next.js + TypeScript + Supabase)",
+  "description": "Hishably – Less Hassle. More Balance. Smart Bachelor Meal & Mess Manager (Next.js + TypeScript + Supabase)",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

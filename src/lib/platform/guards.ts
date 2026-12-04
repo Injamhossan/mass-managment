@@ -14,10 +14,10 @@ import type {
 import type { AuthHouseContext } from '@/types/member.types';
 
 export const DEFAULT_PLATFORM_SETTINGS: EffectivePlatformSettings = {
-  siteName: 'MessMate',
+  siteName: 'Hishably',
   maintenanceMode: false,
   maintenanceMessage:
-    'MessMate is undergoing scheduled maintenance. Please check back shortly.',
+    'Hishably is undergoing scheduled maintenance. Please check back shortly.',
   announcementEnabled: false,
   announcementText: '',
   announcementTone: 'info',
@@ -28,7 +28,7 @@ export const DEFAULT_PLATFORM_SETTINGS: EffectivePlatformSettings = {
   allowExports: true,
   defaultHousePlan: 'free',
   defaultMaxMembersFree: 8,
-  supportEmail: 'support@messmate.bd',
+  supportEmail: 'support@hishably.bd',
   supportPhone: '+880 1700-000000',
   updatedAt: null,
 };
@@ -102,7 +102,7 @@ export function evaluateWorkspaceAccess(params: {
       title: 'Your account has been suspended',
       message:
         userControl.suspended_reason?.trim() ||
-        'Access to your MessMate account has been temporarily restricted by the site administrator.',
+        'Access to your Hishably account has been temporarily restricted by the site administrator.',
       supportEmail: settings.supportEmail,
     };
   }

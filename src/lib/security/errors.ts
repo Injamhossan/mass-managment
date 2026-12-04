@@ -57,7 +57,7 @@ export function handleSafeError(
 
   // Log diagnostic details on server only
   if (process.env.NODE_ENV !== 'test') {
-    console.error(`[MessMate Security/Error] ${context}:`, {
+    console.error(`[Hishably Security/Error] ${context}:`, {
       code: err.code,
       message: err.message,
       details: err.details,

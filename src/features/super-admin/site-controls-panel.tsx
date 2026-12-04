@@ -241,7 +241,7 @@ export function SiteControlsPanel({
             {[
               {
                 label: 'New User Registrations (/register)',
-                desc: 'Allow new people to create MessMate accounts.',
+                desc: 'Allow new people to create Hishably accounts.',
                 checked: allowNewRegistrations,
                 onChange: setAllowNewRegistrations,
               },

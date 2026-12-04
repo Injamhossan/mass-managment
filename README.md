@@ -1,8 +1,8 @@
 <div align="center">
-  <img src="./public/masslogo.png" alt="MessMate Logo" width="96" height="96" />
+  <img src="./public/masslogo.png" alt="Hishably Logo" width="96" height="96" />
 
-  <h1>MessMate</h1>
-  <p><strong>Smart Bachelor Meal &amp; Mess Management SaaS Platform (Bangladesh)</strong></p>
+  <h1>Hishably</h1>
+  <p><strong>Less Hassle. More Balance. — Smart Bachelor Meal &amp; Mess Management SaaS Platform (Bangladesh)</strong></p>
 
   <p>
     <img src="https://img.shields.io/badge/Next.js-16.4-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16" />
@@ -128,7 +128,7 @@ See [`SECURITY.md`](./SECURITY.md) for the full security policy. Key implemented
 ```text
 mass-managment/
 ├── public/
-│   └── masslogo.png                    # Official MessMate squircle logo
+│   └── masslogo.png                    # Official Hishably squircle logo
 ├── src/
 │   ├── app/
 │   │   ├── page.tsx                    # Public landing (or smart redirect for signed-in users)

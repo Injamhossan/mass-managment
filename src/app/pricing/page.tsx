@@ -9,7 +9,7 @@ import { PricingView } from '@/features/marketing/pricing-view';
 export const metadata: Metadata = {
   title: 'Pricing Plans',
   description:
-    'Transparent BDT pricing plans for MessMate bachelor mess management — Free Starter, Pro Mess, and Hostel / Multi-Mess.',
+    'Transparent BDT pricing plans for Hishably bachelor mess management — Free Starter, Pro Mess, and Hostel / Multi-Mess.',
 };
 
 async function PricingContent() {

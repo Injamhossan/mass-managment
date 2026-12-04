@@ -781,7 +781,7 @@ export function MemberManager({ ctx, members }: MemberManagerProps) {
           <DialogHeader>
             <DialogTitle>Assign Member Login Account</DialogTitle>
             <DialogDescription>
-              Link a MessMate user account to{' '}
+              Link a Hishably user account to{' '}
               <strong>{assignMember?.display_name}</strong> by email address. If they
               haven&apos;t registered yet, their account links automatically upon signup.
             </DialogDescription>

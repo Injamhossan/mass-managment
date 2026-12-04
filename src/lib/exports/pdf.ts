@@ -227,7 +227,7 @@ export async function downloadMonthlyReportPdf(payload: PdfReportPayload): Promi
   doc.setTextColor(...COLORS.ink);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15);
-  doc.text('MessMate', margin + 40, 36);
+  doc.text('Hishably', margin + 40, 36);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(...COLORS.subtext);
@@ -434,14 +434,14 @@ export async function downloadMonthlyReportPdf(payload: PdfReportPayload): Promi
 
   stampPageFooters(
     doc,
-    `MessMate • ${house.name} (${period.label})`,
+    `Hishably • ${house.name} (${period.label})`,
     accounting.isLedgerBalanced ? 'Ledger Verified (0.00 discrepancy)' : 'Pending meal allocation'
   );
 
   const safeSlug = `${house.name}_${period.label}`
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_');
-  doc.save(`messmate_report_${safeSlug}.pdf`);
+  doc.save(`hishably_report_${safeSlug}.pdf`);
 }
 
 export interface MemberReceiptPdfPayload {
@@ -501,7 +501,7 @@ export function renderMemberReceiptPdfDoc(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15.5);
   doc.setTextColor(...COLORS.ink);
-  doc.text('MessMate', margin + 42, 36);
+  doc.text('Hishably', margin + 42, 36);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.2);
@@ -1041,5 +1041,5 @@ export async function downloadMemberReceiptPdf(payload: MemberReceiptPdfPayload)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_');
   const safePeriod = payload.period.label.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-  doc.save(`messmate_receipt_${safeMember}_${safePeriod}.pdf`);
+  doc.save(`hishably_receipt_${safeMember}_${safePeriod}.pdf`);
 }

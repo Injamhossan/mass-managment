@@ -76,7 +76,7 @@ async function recordPlatformAudit(
       metadata: entry.metadata ?? {},
     });
   } catch (err) {
-    console.error('[MessMate SuperAdmin] failed to record audit log:', err);
+    console.error('[Hishably SuperAdmin] failed to record audit log:', err);
   }
 }
 

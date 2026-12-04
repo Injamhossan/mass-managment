@@ -10,9 +10,12 @@ export function MarketingFooter() {
             <div className="flex items-center gap-2">
               <BrandLogo size={24} />
               <span className="text-sm font-semibold tracking-[-0.015em]">
-                MessMate
+                Hishably
               </span>
             </div>
+            <p className="text-xs font-medium text-foreground/85 tracking-[-0.005em]">
+              Less Hassle. More Balance.
+            </p>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Bachelor mess meal and ledger software built for Bangladesh —
               BDT (৳), bKash, Nagad, Rocket, and cent-exact settlements.
@@ -81,8 +84,10 @@ export function MarketingFooter() {
         </div>
 
         <div className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-border/60 pt-5 text-[11px] text-muted-foreground sm:flex-row sm:items-center">
-          <p>Copyright © {new Date().getFullYear()} Injamhossan. MIT License.</p>
-          <p>Bangladesh • BDT (৳)</p>
+          <p>
+            Copyright © {new Date().getFullYear()} Hishably by Injamhossan. MIT License.
+          </p>
+          <p>Less Hassle. More Balance. • Bangladesh (BDT ৳)</p>
         </div>
       </div>
     </footer>

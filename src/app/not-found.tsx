@@ -11,7 +11,7 @@ export default function NotFound() {
           Page not found
         </h1>
         <p className="text-sm text-muted-foreground max-w-sm leading-relaxed">
-          The MessMate page you requested does not exist or has moved.
+          The Hishably page you requested does not exist or has moved.
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-3">

@@ -89,7 +89,7 @@ export function OnboardingView({ userEmail }: { userEmail: string }) {
           <Link href="/" className="flex items-center gap-2 shrink-0 press">
             <BrandLogo size={26} />
             <span className="text-[15px] font-semibold tracking-[-0.015em]">
-              MessMate
+              Hishably
             </span>
           </Link>
 
@@ -124,7 +124,7 @@ export function OnboardingView({ userEmail }: { userEmail: string }) {
         <div className="w-full max-w-xl space-y-6">
           <div className="text-center space-y-2">
             <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em]">
-              Welcome to MessMate
+              Welcome to Hishably
             </h1>
             <p className="text-sm text-muted-foreground">
               Start a new bachelor house as Admin, or join your roommates with an invite code.

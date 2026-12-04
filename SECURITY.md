@@ -6,7 +6,7 @@ Only the latest deployment on the `main` branch receives active security updates
 
 ## Reporting a Vulnerability
 
-If you discover a security issue in **MessMate**, please **do not** open a public GitHub issue.
+If you discover a security issue in **Hishably**, please **do not** open a public GitHub issue.
 Instead, contact the repository maintainer privately with:
 
 1. A clear description of the vulnerability and potential impact.

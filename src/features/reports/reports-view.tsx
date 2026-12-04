@@ -140,7 +140,7 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
     const safeMember =
       memberRow.memberName.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'member';
     const safePeriod = period.label.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-    downloadCsvFile(`messmate_az_${safeMember}_${safePeriod}.csv`, csv);
+    downloadCsvFile(`hishably_az_${safeMember}_${safePeriod}.csv`, csv);
     toast.success(`Downloaded A-Z CSV statement for ${memberRow.memberName}`);
   };
 
@@ -187,7 +187,7 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
         m.settlementStatus,
       ])
     );
-    downloadCsvFile(`messmate_settlement_${slug}.csv`, csv);
+    downloadCsvFile(`hishably_settlement_${slug}.csv`, csv);
     toast.success('Settlement CSV exported');
   };
 
@@ -218,7 +218,7 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
         e.amount,
       ])
     );
-    downloadCsvFile(`messmate_expenses_${slug}.csv`, csv);
+    downloadCsvFile(`hishably_expenses_${slug}.csv`, csv);
     toast.success('Expenses CSV exported');
   };
 
@@ -235,7 +235,7 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
         c.amount,
       ])
     );
-    downloadCsvFile(`messmate_collections_${slug}.csv`, csv);
+    downloadCsvFile(`hishably_collections_${slug}.csv`, csv);
     toast.success('Collections CSV exported');
   };
 
@@ -246,7 +246,7 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
         .filter((m) => Number(m.quantity) > 0)
         .map((m) => [m.meal_date, m.member_name, m.meal_type, m.quantity, m.note ?? ''])
     );
-    downloadCsvFile(`messmate_meals_${slug}.csv`, csv);
+    downloadCsvFile(`hishably_meals_${slug}.csv`, csv);
     toast.success('Meals CSV exported');
   };
 
@@ -1075,7 +1075,7 @@ export function ReportsView({ ctx, dataset, previousDataset }: ReportsViewProps)
             <CardContent className="space-y-6">
               {!previousDataset ? (
                 <p className="py-8 text-center text-sm text-muted-foreground">
-                  Once you have at least two monthly periods, MessMate automatically
+                  Once you have at least two monthly periods, Hishably automatically
                   generates month-over-month expense, meal, and meal-rate variance
                   analysis here.
                 </p>

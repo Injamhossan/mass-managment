@@ -148,7 +148,7 @@ export function AccountingWorkspace({ ctx, dataset }: AccountingWorkspaceProps) 
     });
     const safeMember = m.memberName.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'member';
     const safePeriod = period.label.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-    downloadCsvFile(`messmate_az_${safeMember}_${safePeriod}.csv`, csv);
+    downloadCsvFile(`hishably_az_${safeMember}_${safePeriod}.csv`, csv);
     toast.success(`Downloaded A-Z CSV for ${m.memberName}`);
   };
 

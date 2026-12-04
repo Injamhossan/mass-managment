@@ -90,7 +90,7 @@ export function SuperAdminConsole({ data }: { data: SuperAdminDashboardData }) {
             <Link href="/" className="flex items-center gap-2 shrink-0 press">
               <BrandLogo size={28} />
               <span className="text-[15px] font-semibold tracking-[-0.015em]">
-                MessMate
+                Hishably
               </span>
             </Link>
             <span className="text-border hidden sm:inline">/</span>
@@ -271,7 +271,7 @@ export function SuperAdminConsole({ data }: { data: SuperAdminDashboardData }) {
                   <div>
                     <CardTitle>Live Feature Switch Status</CardTitle>
                     <CardDescription>
-                      Global user functions currently enforced across MessMate
+                      Global user functions currently enforced across Hishably
                     </CardDescription>
                   </div>
                   <Button

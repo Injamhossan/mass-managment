@@ -7,12 +7,12 @@ import { PricingCardsSection } from './pricing-view';
 
 const FAQS = [
   {
-    q: 'How does MessMate handle 0.5 meals and zero-meal months?',
+    q: 'How does Hishably handle 0.5 meals and zero-meal months?',
     a: 'Every breakfast, lunch, and dinner slot supports 0, 0.5, 1, 1.5, or 2 portions. If total monthly meals are zero, the meal rate displays "Not Available" instead of dividing by zero.',
   },
   {
     q: 'What if someone buys bazar using money from the Common House Fund?',
-    a: 'MessMate separates who bought the groceries from how they were paid. Common-fund spending reduces house cash without inflating personal credit, while personal out-of-pocket bazar credits that roommate directly.',
+    a: 'Hishably separates who bought the groceries from how they were paid. Common-fund spending reduces house cash without inflating personal credit, while personal out-of-pocket bazar credits that roommate directly.',
   },
   {
     q: 'Can normal members invite outsiders or approve their own deposits?',
@@ -38,7 +38,7 @@ export function LandingView({
         <section className="mx-auto max-w-5xl px-4 pt-16 pb-14 sm:px-6 sm:pt-24 sm:pb-20 text-center">
           <div className="mx-auto max-w-3xl space-y-5">
             <p className="text-xs sm:text-sm font-medium tracking-[-0.005em] text-muted-foreground">
-              MessMate for Bangladesh · BDT (৳)
+              Hishably for Bangladesh · BDT (৳)
             </p>
             <h1 className="text-4xl sm:text-6xl lg:text-[4.25rem] font-semibold tracking-[-0.036em] leading-[1.04] text-foreground">
               Mess accounting.
@@ -303,7 +303,7 @@ export function LandingView({
                 <div className="rounded-2xl border border-border/60 bg-background p-5 space-y-4">
                   <div className="flex items-start justify-between gap-2 border-b border-border/60 pb-3">
                     <div>
-                      <p className="text-xs font-semibold text-foreground">MessMate</p>
+                      <p className="text-xs font-semibold text-foreground">Hishably</p>
                       <p className="text-[10px] text-muted-foreground">
                         MEMBER MONTHLY RECEIPT
                       </p>

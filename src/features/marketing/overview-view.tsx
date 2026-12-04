@@ -98,14 +98,14 @@ export function OverviewView({
           <div className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-12">
             <div className="space-y-5 lg:col-span-6">
               <p className="text-xs font-medium text-muted-foreground">
-                Inside MessMate
+                Inside Hishably
               </p>
               <h1 className="text-4xl sm:text-5xl font-semibold tracking-[-0.032em] leading-[1.06] text-foreground">
                 Built for every day of the month, not just settlement night.
               </h1>
               <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
                 Whether you manage a 6-member flat in Uttara or track your own meals
-                in Dhanmondi, MessMate gives each role the exact controls they need —
+                in Dhanmondi, Hishably gives each role the exact controls they need —
                 nothing extra in the way.
               </p>
               <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -429,7 +429,7 @@ export function OverviewView({
               </h2>
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
                 Upload hand-written bazar memos or screenshots straight from your phone.
-                MessMate verifies file type and size server-side, stores files in a
+                Hishably verifies file type and size server-side, stores files in a
                 private house-scoped bucket, and separates Common Fund cash from personal
                 pocket expenses automatically.
               </p>

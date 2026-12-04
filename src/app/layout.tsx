@@ -14,11 +14,11 @@ const dmSans = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: 'MessMate – Smart Bachelor Meal Manager',
-    template: '%s | MessMate',
+    default: 'Hishably – Less Hassle. More Balance.',
+    template: '%s | Hishably',
   },
   description:
-    'Full-stack bachelor mess management system for monthly meals, bazar expenses, money collections, and automated financial settlements.',
+    'Hishably – Less Hassle. More Balance. Full-stack bachelor mess management platform for daily meals, bazar receipts, bKash/Nagad/Rocket deposits, and automated monthly settlements.',
 };
 
 export default function RootLayout({

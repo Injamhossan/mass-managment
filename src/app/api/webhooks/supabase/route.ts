@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
   const expectedSecret = process.env.MESSMATE_WEBHOOK_SECRET;
   if (!isStrongSecret(expectedSecret)) {
     console.error(
-      '[MessMate Security/Webhook] MESSMATE_WEBHOOK_SECRET is missing or shorter than 32 characters.'
+      '[Hishably Security/Webhook] MESSMATE_WEBHOOK_SECRET is missing or shorter than 32 characters.'
     );
     return secureJson({ error: 'Webhook is not available' }, { status: 503 });
   }

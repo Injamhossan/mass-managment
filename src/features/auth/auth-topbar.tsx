@@ -15,17 +15,17 @@ export function AuthTopbar() {
         <Link
           href="/"
           className="flex items-center gap-2 shrink-0 press"
-          aria-label="MessMate Home"
+          aria-label="Hishably Home"
         >
           <BrandLogo size={26} />
           <span className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
-            MessMate
+            Hishably
           </span>
         </Link>
 
         <div className="flex items-center gap-4">
           <nav
-            aria-label="Explore MessMate"
+            aria-label="Explore Hishably"
             className="hidden sm:flex items-center gap-5 text-xs text-muted-foreground"
           >
             <Link

@@ -9,7 +9,7 @@ import { AccountingEngineView } from '@/features/marketing/accounting-engine-vie
 export const metadata: Metadata = {
   title: 'Accounting Engine & Security',
   description:
-    'Test MessMate’s live 28-digit Decimal.js accounting engine with Hamilton cent reconciliation and inspect PostgreSQL Row Level Security specifications.',
+    'Test Hishably’s live 28-digit Decimal.js accounting engine with Hamilton cent reconciliation and inspect PostgreSQL Row Level Security specifications.',
 };
 
 async function AccountingEngineContent() {

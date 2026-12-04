@@ -47,7 +47,7 @@ export async function loginAction(
   });
 
   if (error) {
-    console.error('[MessMate Security/Auth] login failed:', {
+    console.error('[Hishably Security/Auth] login failed:', {
       code: error.code,
       status: error.status,
     });
@@ -139,7 +139,7 @@ export async function registerAction(
   });
 
   if (error) {
-    console.error('[MessMate Security/Auth] register failed:', {
+    console.error('[Hishably Security/Auth] register failed:', {
       code: error.code,
       status: error.status,
       message: error.message,

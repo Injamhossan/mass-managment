@@ -93,7 +93,7 @@ describe('API Security: bounded body reader', () => {
 });
 
 describe('API Security: cross-origin guards', () => {
-  const base = { pathname: '/api/anything', host: 'messmate.example' };
+  const base = { pathname: '/api/anything', host: 'hishably.example' };
 
   test('blocks state-changing API requests from a foreign Origin', () => {
     expect(
@@ -106,7 +106,7 @@ describe('API Security: cross-origin guards', () => {
 
   test('allows same-origin, server-to-server (no Origin), safe methods, and non-API paths', () => {
     expect(
-      evaluateApiOrigin({ ...base, method: 'POST', origin: 'https://messmate.example' })
+      evaluateApiOrigin({ ...base, method: 'POST', origin: 'https://hishably.example' })
     ).toBeNull();
     expect(evaluateApiOrigin({ ...base, method: 'POST', origin: null })).toBeNull();
     expect(
@@ -115,7 +115,7 @@ describe('API Security: cross-origin guards', () => {
     expect(
       evaluateApiOrigin({
         pathname: '/dashboard',
-        host: 'messmate.example',
+        host: 'hishably.example',
         method: 'POST',
         origin: 'https://evil.example',
       })

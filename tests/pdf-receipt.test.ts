@@ -208,7 +208,7 @@ describe('Member Receipt PDF Renderer', () => {
     const pdfRaw = doc.output();
     expect(pdfRaw.startsWith('%PDF-')).toBe(true);
     expect(pdfRaw).toContain('RCPT-202612-ARIFRA');
-    expect(pdfRaw).toContain('MessMate');
+    expect(pdfRaw).toContain('Hishably');
     expect(pdfRaw).toContain('Page 1 of');
   });
 });

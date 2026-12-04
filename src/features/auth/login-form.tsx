@@ -68,7 +68,7 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
         <BrandLogo size={46} className="shadow-xs" />
         <div className="space-y-1">
           <CardTitle className="text-2xl font-semibold tracking-[-0.024em]">
-            Sign in to MessMate
+            Sign in to Hishably
           </CardTitle>
           <CardDescription className="text-xs sm:text-sm leading-relaxed">
             Access your house meals, bazar ledger, and monthly settlements.

@@ -122,7 +122,7 @@ export function AppShell({
             {!collapsed && (
               <div className="min-w-0">
                 <p className="text-[15px] font-semibold tracking-[-0.015em] truncate">
-                  MessMate
+                  Hishably
                 </p>
                 <p className="text-[11px] text-muted-foreground truncate">
                   {ctx.house.name}
@@ -224,7 +224,7 @@ export function AppShell({
               <div className="flex items-center gap-2.5">
                 <BrandLogo size={36} />
                 <div>
-                  <p className="text-sm font-bold">MessMate</p>
+                  <p className="text-sm font-bold">Hishably</p>
                   <p className="text-xs text-muted-foreground">{ctx.house.name}</p>
                 </div>
               </div>
@@ -314,7 +314,7 @@ export function AppShell({
             <Link
               href="/dashboard"
               className="lg:hidden shrink-0"
-              aria-label="MessMate Dashboard"
+              aria-label="Hishably Dashboard"
             >
               <BrandLogo size={30} />
             </Link>

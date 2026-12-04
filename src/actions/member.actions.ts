@@ -62,7 +62,7 @@ export async function addMemberAction(input: MemberFormInput): Promise<ActionRes
     };
   }
 
-  // If email matches an existing registered MessMate account, link immediately
+  // If email matches an existing registered Hishably account, link immediately
   if (cleanEmail) {
     await supabase.rpc('assign_member_account', {
       p_member_id: inserted.id,

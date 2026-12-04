@@ -21,7 +21,7 @@ export default function GlobalError({
           <div className="space-y-1">
             <h2 className="text-lg font-semibold">Something went wrong</h2>
             <p className="text-sm text-muted-foreground">
-              An unexpected error occurred while loading MessMate. Please try again.
+              An unexpected error occurred while loading Hishably. Please try again.
             </p>
             {error.digest && (
               <p className="pt-1 font-mono text-[11px] text-muted-foreground/80">

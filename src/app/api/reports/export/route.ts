@@ -160,7 +160,7 @@ export async function GET(request: NextRequest) {
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '_')
         .replace(/^_+|_+$/g, '') || 'member';
-    const filename = `messmate_${safeMemberSlug}_${period.year}_${String(period.month).padStart(2, '0')}.csv`;
+    const filename = `hishably_${safeMemberSlug}_${period.year}_${String(period.month).padStart(2, '0')}.csv`;
 
     return new NextResponse(memberCsv, {
       status: 200,
@@ -276,7 +276,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const filename = `messmate_${type}_${period.year}_${String(period.month).padStart(2, '0')}.csv`;
+  const filename = `hishably_${type}_${period.year}_${String(period.month).padStart(2, '0')}.csv`;
 
   return new NextResponse(csv, {
     status: 200,

@@ -124,7 +124,7 @@ describe('Super Admin & Platform Control Guards', () => {
   test('validates Super Admin Zod schemas strictly', () => {
     expect(
       updatePlatformSettingsSchema.safeParse({
-        siteName: 'MessMate',
+        siteName: 'Hishably',
         maintenanceMode: false,
         maintenanceMessage: 'Scheduled upgrade underway.',
         announcementEnabled: true,
@@ -137,7 +137,7 @@ describe('Super Admin & Platform Control Guards', () => {
         allowExports: true,
         defaultHousePlan: 'free',
         defaultMaxMembersFree: 8,
-        supportEmail: 'owner@messmate.bd',
+        supportEmail: 'owner@hishably.bd',
         supportPhone: '+880 1712-345678',
       }).success
     ).toBe(true);

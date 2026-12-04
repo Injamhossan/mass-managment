@@ -8,7 +8,7 @@ interface BrandLogoProps {
 }
 
 /**
- * MessMate official app logo (`public/masslogo.png`), rendered with
+ * Hishably official app logo (`public/masslogo.png`), rendered with
  * Apple-style squircle rounding and crisp Retina scaling.
  */
 export function BrandLogo({
@@ -19,7 +19,7 @@ export function BrandLogo({
   return (
     <Image
       src="/masslogo.png"
-      alt="MessMate Logo"
+      alt="Hishably Logo"
       width={size}
       height={size}
       priority={priority}

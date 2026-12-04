@@ -455,7 +455,7 @@ export function SettingsView({
             <Card>
               <CardHeader>
                 <CardTitle>Change Password</CardTitle>
-                <CardDescription>Update your MessMate login password</CardDescription>
+                <CardDescription>Update your Hishably login password</CardDescription>
               </CardHeader>
               <form onSubmit={handleChangePassword}>
                 <CardContent className="space-y-3">

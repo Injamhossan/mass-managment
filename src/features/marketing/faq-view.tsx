@@ -36,7 +36,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'half-meals',
     category: 'meals',
-    question: 'How does MessMate handle 0.5 half-meals and guest meals?',
+    question: 'How does Hishably handle 0.5 half-meals and guest meals?',
     answer:
       'Every Breakfast, Lunch, and Dinner slot supports 0, 0.5, 1, 1.5, or 2 portions. If someone eats a half-plate breakfast or brings a guest for dinner, you log it in one tap and all daily, weekly, and monthly totals update immediately.',
   },
@@ -45,7 +45,7 @@ const FAQ_ITEMS: FaqItem[] = [
     category: 'meals',
     question: 'What happens if a meal entry is submitted twice for the same day?',
     answer:
-      'MessMate enforces one slot per member, date, and meal type in PostgreSQL. Submitting again updates the existing slot cleanly in place instead of creating duplicate entries.',
+      'Hishably enforces one slot per member, date, and meal type in PostgreSQL. Submitting again updates the existing slot cleanly in place instead of creating duplicate entries.',
   },
   {
     id: 'zero-meal-month',
@@ -59,14 +59,14 @@ const FAQ_ITEMS: FaqItem[] = [
     category: 'accounting',
     question: 'How does Common Fund spending differ from Personal out-of-pocket bazar?',
     answer:
-      'MessMate separates who went to the bazar from whose money paid for it. Spending from the Common House Fund reduces remaining house cash without giving that buyer extra personal credit. Paying personally credits the paying roommate directly toward their monthly settlement.',
+      'Hishably separates who went to the bazar from whose money paid for it. Spending from the Common House Fund reduces remaining house cash without giving that buyer extra personal credit. Paying personally credits the paying roommate directly toward their monthly settlement.',
   },
   {
     id: 'paisa-rounding',
     category: 'accounting',
-    question: 'Why does MessMate never have a 1–2 taka mismatch at month end?',
+    question: 'Why does Hishably never have a 1–2 taka mismatch at month end?',
     answer:
-      'MessMate uses 28-digit Decimal.js arithmetic and Largest-Remainder (Hamilton) cent apportionment rather than JavaScript floating-point numbers. Remaining Common Fund Cash + Total Receivables − Total Payables always reconciles to ৳ 0.00.',
+      'Hishably uses 28-digit Decimal.js arithmetic and Largest-Remainder (Hamilton) cent apportionment rather than JavaScript floating-point numbers. Remaining Common Fund Cash + Total Receivables − Total Payables always reconciles to ৳ 0.00.',
   },
   {
     id: 'shared-utilities',
@@ -80,7 +80,7 @@ const FAQ_ITEMS: FaqItem[] = [
     category: 'payments',
     question: 'Which Bangladeshi payment methods are supported for deposits?',
     answer:
-      'MessMate supports Cash, bKash, Nagad, Rocket, Bank Transfer, and Other — along with Transaction ID (TrxID) fields and receipt screenshot uploads.',
+      'Hishably supports Cash, bKash, Nagad, Rocket, Bank Transfer, and Other — along with Transaction ID (TrxID) fields and receipt screenshot uploads.',
   },
   {
     id: 'pending-approval',

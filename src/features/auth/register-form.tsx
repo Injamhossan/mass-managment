@@ -98,7 +98,7 @@ export function RegisterForm({ selectedPlanName }: { selectedPlanName?: string }
         <BrandLogo size={46} className="shadow-xs" />
         <div className="space-y-1">
           <CardTitle className="text-2xl font-semibold tracking-[-0.024em]">
-            Create your MessMate account
+            Create your Hishably account
           </CardTitle>
           <CardDescription className="text-xs sm:text-sm leading-relaxed">
             Register as a House Admin to create a house, or as a roommate to join with an

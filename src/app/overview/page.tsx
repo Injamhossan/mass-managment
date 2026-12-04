@@ -9,7 +9,7 @@ import { OverviewView } from '@/features/marketing/overview-view';
 export const metadata: Metadata = {
   title: 'Workspace Overview',
   description:
-    'Explore how MessMate handles daily 0.5 meals, Common Fund vs Personal bazar receipts, bKash/Nagad/Rocket deposits, and A–Z PDF receipts for Bangladesh messes.',
+    'Explore how Hishably handles daily 0.5 meals, Common Fund vs Personal bazar receipts, bKash/Nagad/Rocket deposits, and A–Z PDF receipts for Bangladesh messes.',
 };
 
 async function OverviewContent() {

@@ -9,7 +9,7 @@ import { FaqView } from '@/features/marketing/faq-view';
 export const metadata: Metadata = {
   title: 'Help & FAQ',
   description:
-    'Answers to common questions about MessMate meal sheets, Decimal.js accounting, bKash/Nagad/Rocket deposits, security, and plans.',
+    'Answers to common questions about Hishably meal sheets, Decimal.js accounting, bKash/Nagad/Rocket deposits, security, and plans.',
 };
 
 async function FaqContent() {
