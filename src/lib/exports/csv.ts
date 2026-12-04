@@ -190,45 +190,45 @@ export function buildMemberStatementCsv(payload: MemberStatementPayload): string
     ['Date', 'Bill Title', 'Category', 'Purchased By', 'Payment Source', 'Full House Amount'],
     ...(sharedBills.length > 0
       ? sharedBills.map((e) => [
-          e.purchase_date,
-          e.title,
-          e.category_name,
-          e.purchased_by_name,
-          e.payment_source === 'common_fund'
-            ? 'Common Fund'
-            : `Personal (${e.paid_by_name ?? e.purchased_by_name})`,
-          e.amount,
-        ])
+        e.purchase_date,
+        e.title,
+        e.category_name,
+        e.purchased_by_name,
+        e.payment_source === 'common_fund'
+          ? 'Common Fund'
+          : `Personal (${e.paid_by_name ?? e.purchased_by_name})`,
+        e.amount,
+      ])
       : [['No shared non-meal bills in this month']]),
     [],
     ['[4. MEMBER MONEY DEPOSITS / COLLECTIONS]'],
     ['Date', 'Payment Method', 'Transaction Ref', 'Note', 'Status', 'Amount'],
     ...(memberCollections.length > 0
       ? memberCollections.map((c) => [
-          c.collection_date,
-          PAYMENT_METHOD_LABELS[c.payment_method],
-          c.transaction_ref || '',
-          c.note || '',
-          c.status.toUpperCase(),
-          c.amount,
-        ])
+        c.collection_date,
+        PAYMENT_METHOD_LABELS[c.payment_method],
+        c.transaction_ref || '',
+        c.note || '',
+        c.status.toUpperCase(),
+        c.amount,
+      ])
       : [['No deposits recorded for this member in this month']]),
     [],
     ['[5. MEMBER BAZAR & GROCERY PURCHASES]'],
     ['Date', 'Title', 'Category', 'Meal Eligible', 'Purchased By', 'Payment Source', 'Paid By', 'Method', 'Status', 'Amount'],
     ...(memberExpenses.length > 0
       ? memberExpenses.map((e) => [
-          e.purchase_date,
-          e.title,
-          e.category_name,
-          e.is_meal_related ? 'Yes' : 'No',
-          e.purchased_by_name,
-          e.payment_source === 'personal' ? 'Personal (Credited)' : 'Common Fund (House Cash)',
-          e.paid_by_name ?? 'Common Fund',
-          PAYMENT_METHOD_LABELS[e.payment_method],
-          e.status.toUpperCase(),
-          e.amount,
-        ])
+        e.purchase_date,
+        e.title,
+        e.category_name,
+        e.is_meal_related ? 'Yes' : 'No',
+        e.purchased_by_name,
+        e.payment_source === 'personal' ? 'Personal (Credited)' : 'Common Fund (House Cash)',
+        e.paid_by_name ?? 'Common Fund',
+        PAYMENT_METHOD_LABELS[e.payment_method],
+        e.status.toUpperCase(),
+        e.amount,
+      ])
       : [['No bazar or grocery purchases recorded by this member in this month']]),
   ];
 
