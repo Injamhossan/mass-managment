@@ -11,6 +11,7 @@ import { loginSchema, type LoginInput } from '@/lib/validations/auth.schema';
 import { loginAction } from '@/actions/auth.actions';
 import { getSafeRedirectPath } from '@/lib/security/redirect';
 import { BrandLogo } from '@/components/shared/brand-logo';
+import { GoogleAuthButton } from '@/features/auth/google-auth-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,9 +24,15 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 
-export function LoginForm({ nextPath }: { nextPath?: string }) {
+export function LoginForm({
+  nextPath,
+  initialError = null,
+}: {
+  nextPath?: string;
+  initialError?: string | null;
+}) {
   const [isPending, startTransition] = useTransition();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(initialError);
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -89,6 +96,21 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
               </div>
             </div>
           )}
+
+          <GoogleAuthButton
+            mode="login"
+            nextPath={nextPath}
+            disabled={isPending}
+            onError={(msg) => setServerError(msg)}
+          />
+
+          <div className="relative flex items-center py-0.5">
+            <span className="w-full border-t border-border/70" />
+            <span className="shrink-0 px-3 text-[11px] font-medium text-muted-foreground">
+              or continue with email
+            </span>
+            <span className="w-full border-t border-border/70" />
+          </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="email">Email Address</Label>

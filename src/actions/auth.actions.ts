@@ -144,15 +144,59 @@ export async function registerAction(
       status: error.status,
       message: error.message,
     });
-    if (error.message.toLowerCase().includes('rate limit')) {
+    const code = (error.code ?? '').toLowerCase();
+    const msg = error.message.toLowerCase();
+
+    if (
+      code === 'user_already_exists' ||
+      code === 'email_exists' ||
+      msg.includes('already registered') ||
+      msg.includes('already exists')
+    ) {
       return {
         success: false,
-        error: 'Too many signup emails sent right now. Please try again later.',
+        error: 'An account with this email already exists. Please sign in instead.',
+      };
+    }
+    if (
+      code === 'over_email_send_rate_limit' ||
+      code === 'over_request_rate_limit' ||
+      msg.includes('rate limit')
+    ) {
+      return {
+        success: false,
+        error: 'Too many signup requests right now. Please wait a few minutes and try again.',
+      };
+    }
+    if (code === 'weak_password' || msg.includes('weak password')) {
+      return {
+        success: false,
+        error: 'Password is too weak. Use at least 8 characters with letters and numbers.',
+      };
+    }
+    if (code === 'email_address_invalid' || msg.includes('invalid email')) {
+      return {
+        success: false,
+        error: 'Please enter a valid email address.',
+      };
+    }
+    if (code === 'signup_disabled' || msg.includes('signups not allowed')) {
+      return {
+        success: false,
+        error: 'New registrations are currently disabled.',
       };
     }
     return {
       success: false,
       error: 'Unable to complete registration. Please check your details and try again.',
+    };
+  }
+
+  // Supabase obfuscated duplicate-signup protection can return a user with empty identities
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    return {
+      success: false,
+      error: 'An account with this email already exists. Please sign in instead.',
     };
   }
 

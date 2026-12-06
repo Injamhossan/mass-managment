@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { SetupRequiredScreen } from '@/components/shared/setup-required';
 import { LoginForm } from '@/features/auth/login-form';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getSafeOAuthErrorMessage } from '@/lib/security/oauth';
 
 export const metadata: Metadata = {
   title: 'Sign In',
@@ -12,19 +13,20 @@ export const metadata: Metadata = {
 async function LoginContent({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; error?: string }>;
 }) {
   if (!isSupabaseConfigured()) {
     return <SetupRequiredScreen />;
   }
   const params = await searchParams;
-  return <LoginForm nextPath={params.next} />;
+  const initialError = getSafeOAuthErrorMessage(params.error);
+  return <LoginForm nextPath={params.next} initialError={initialError} />;
 }
 
 export default function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; error?: string }>;
 }) {
   return (
     <Suspense fallback={<Skeleton className="h-80 w-full max-w-md rounded-xl" />}>

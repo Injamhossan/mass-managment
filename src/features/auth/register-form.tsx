@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { registerSchema, type RegisterInput } from '@/lib/validations/auth.schema';
 import { registerAction } from '@/actions/auth.actions';
 import { BrandLogo } from '@/components/shared/brand-logo';
+import { GoogleAuthButton } from '@/features/auth/google-auth-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,11 +24,17 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 
-export function RegisterForm({ selectedPlanName }: { selectedPlanName?: string }) {
+export function RegisterForm({
+  selectedPlanName,
+  initialError = null,
+}: {
+  selectedPlanName?: string;
+  initialError?: string | null;
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [awaitingEmailConfirm, setAwaitingEmailConfirm] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(initialError);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -122,6 +129,21 @@ export function RegisterForm({ selectedPlanName }: { selectedPlanName?: string }
               <p>{serverError}</p>
             </div>
           )}
+
+          <GoogleAuthButton
+            mode="register"
+            disabled={isPending}
+            onError={(msg) => setServerError(msg)}
+          />
+
+          <div className="relative flex items-center py-0.5">
+            <span className="w-full border-t border-border/70" />
+            <span className="shrink-0 px-3 text-[11px] font-medium text-muted-foreground">
+              or sign up with email
+            </span>
+            <span className="w-full border-t border-border/70" />
+          </div>
+
           <div className="space-y-1.5">
             <Label htmlFor="fullName">Full Name</Label>
             <Input

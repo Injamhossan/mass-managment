@@ -7,6 +7,10 @@ import {
   checkRateLimit,
   resetRateLimitStore,
 } from '@/lib/security/rate-limit';
+import {
+  buildOAuthCallbackUrl,
+  getSafeOAuthErrorMessage,
+} from '@/lib/security/oauth';
 
 describe('Security Hardening: Rate Limiter', () => {
   beforeEach(() => {
@@ -110,5 +114,31 @@ describe('Security Hardening: UUID & Receipt Path Validation', () => {
     expect(() =>
       validateReceiptPath(`${houseId}/${periodId}/payload.html`, houseId)
     ).toThrow();
+  });
+});
+
+describe('Security Hardening: OAuth Callback & Error Mapping', () => {
+  test('maps only allowlisted OAuth error codes and ignores arbitrary strings', () => {
+    expect(getSafeOAuthErrorMessage('oauth_cancelled')).toContain('cancelled');
+    expect(getSafeOAuthErrorMessage('oauth_failed')).toContain('Google sign-in');
+    expect(getSafeOAuthErrorMessage('registrations_paused')).toContain('paused');
+    expect(getSafeOAuthErrorMessage('<script>alert(1)</script>')).toBeNull();
+    expect(getSafeOAuthErrorMessage(null)).toBeNull();
+  });
+
+  test('buildOAuthCallbackUrl preserves safe same-origin paths and drops external next URLs', () => {
+    expect(
+      buildOAuthCallbackUrl('https://hishably.vercel.app', {
+        mode: 'login',
+        nextPath: '/expenses',
+      })
+    ).toBe('https://hishably.vercel.app/auth/callback?mode=login&next=%2Fexpenses');
+
+    expect(
+      buildOAuthCallbackUrl('https://hishably.vercel.app', {
+        mode: 'register',
+        nextPath: '//evil.example',
+      })
+    ).toBe('https://hishably.vercel.app/auth/callback?mode=register');
   });
 });
